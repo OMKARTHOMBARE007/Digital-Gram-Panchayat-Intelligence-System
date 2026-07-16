@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Authentication Portal - DGPIS{% endblock %}
+{% block page_title %}Security Access Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 fade-in">
+    <div class="col-lg-6 col-md-10">
+        <div class="glass-card p-5">
+            {% if active_tab == 'forgot_password' %}
+            <!-- Forgot Password Pane -->
+            <div class="mb-4">
+                <h4 class="text-dark font-weight-bold"><i class="fa-solid fa-key text-primary me-2"></i>Forgot Password</h4>
+                <p class="text-muted text-sm">Enter your registered email address below, and we will send a password reset link to your email.</p>
+
+            </div>
+            <form action="{{ url_for('auth.forgot_password') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-4">
+                    <label for="recovery-email" class="form-label text-muted">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-envelope"></i></span>
+                        <input type="email" name="email" id="recovery-email" class="form-control glass-input" placeholder="Enter your email" required>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-paper-plane me-2"></i>Send Recovery Link</button>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary py-2"><i class="fa-solid fa-arrow-left me-2"></i>Back to Sign In</a>
+                </div>
+            </form>
+
+            {% elif active_tab == 'verify_otp' %}
+            <!-- Verify OTP Pane -->
+            <div class="mb-4">
+                <h4 class="text-dark font-weight-bold"><i class="fa-solid fa-envelope-circle-check text-primary me-2"></i>Email OTP Verification</h4>
+                <p class="text-muted text-sm">We have sent a 6-digit verification code to <b>{{ pending_email }}</b>. Please enter the code below to verify your account.</p>
+                <div class="alert alert-info py-2 px-3 text-center my-3" id="timer-container">
+                    <i class="fa-solid fa-clock me-2"></i>Code expires in: <span id="otp-timer" class="font-weight-bold">--:--</span>
+                </div>
+            </div>
+            
+            <form action="{{ url_for('auth.verify_otp') }}" method="POST" class="mb-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-4">
+                    <label for="otp-code" class="form-label text-muted">6-Digit Verification Code</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-key"></i></span>
+                        <input type="text" name="otp_code" id="otp-code" class="form-control glass-input text-center font-weight-bold" style="letter-spacing: 0.5rem; font-size: 1.25rem;" maxlength="6" pattern="\d{6}" placeholder="------" required autofocus>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <button type="submit" id="verify-btn" class="btn btn-grad py-2"><i class="fa-solid fa-check-double me-2"></i>Verify OTP Code</button>
+                </div>
+            </form>
+            
+            <form action="{{ url_for('auth.resend_otp') }}" method="POST" class="d-grid gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary py-2"><i class="fa-solid fa-arrow-rotate-right me-2"></i>Resend OTP Code</button>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-link text-muted text-decoration-none text-xs text-center mt-2"><i class="fa-solid fa-arrow-left me-1"></i>Cancel & Back to login</a>
+            </form>
+
+            {% elif active_tab == 'reset_password' %}
+            <!-- Reset Password Pane -->
+            <div class="mb-4">
+                <h4 class="text-dark font-weight-bold"><i class="fa-solid fa-unlock-keyhole text-primary me-2"></i>Reset Password</h4>
+                <p class="text-muted text-sm">Create a new secure password for your account.</p>
+            </div>
+            <form action="{{ url_for('auth.reset_password', token=token) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label for="reset-password" class="form-label text-muted">New Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-key"></i></span>
+                        <input type="password" name="password" id="reset-password" class="form-control glass-input" placeholder="Enter new password" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="confirm-password" class="form-label text-muted">Confirm Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-key"></i></span>
+                        <input type="password" name="confirm_password" id="confirm-password" class="form-control glass-input" placeholder="Confirm new password" required>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-check me-2"></i>Save New Password</button>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary py-2"><i class="fa-solid fa-arrow-left me-2"></i>Back to Sign In</a>
+                </div>
+            </form>
+
+
+            {% else %}
+            <!-- Tabs Navigation -->
+            <ul class="nav nav-tabs nav-fill mb-4 border-light-subtle" id="authTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-secondary py-3 {% if active_tab != 'register' %}active{% endif %}" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button" role="tab" aria-controls="login-pane" aria-selected="true">
+                        <i class="fa-solid fa-lock me-2"></i>Sign In
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-secondary py-3 {% if active_tab == 'register' %}active{% endif %}" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button" role="tab" aria-controls="register-pane" aria-selected="false">
+                        <i class="fa-solid fa-user-plus me-2"></i>Citizen Registration
+                    </button>
+                </li>
+            </ul>
+            
+            <!-- Tab Contents -->
+            <div class="tab-content" id="authTabContent">
+                <!-- Login Pane -->
+                <div class="tab-pane fade {% if active_tab != 'register' %}show active{% endif %}" id="login-pane" role="tabpanel" aria-labelledby="login-tab">
+                    <form action="{{ url_for('auth.login') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="login-email" class="form-label text-muted">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-envelope"></i></span>
+                                <input type="email" name="email" id="login-email" class="form-control glass-input" placeholder="Enter email address" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="login-password" class="form-label text-muted">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-secondary bg-opacity-25 border-secondary border-opacity-25 text-muted"><i class="fa-solid fa-key"></i></span>
+                                <input type="password" name="password" id="login-password" class="form-control glass-input" placeholder="Enter password" required>
+                            </div>
+                        </div>
+                        <div class="mb-4 text-end">
+                            <a href="{{ url_for('auth.forgot_password') }}" class="text-sm text-primary text-decoration-none">Forgot Password?</a>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-right-to-bracket me-2"></i>Access Console</button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4 p-3 bg-secondary bg-opacity-10 rounded border border-secondary border-opacity-10 text-xs text-muted" style="background-color: #f1f5f9 !important; border-color: #cbd5e1 !important;">
+                        <h6 class="text-dark font-weight-bold">Exhibition Credentials:</h6>
+                        <ul class="mb-0 ps-3 text-dark text-opacity-75">
+                            <li><b>Admin Panel:</b> email: <code>admin@dgpis.com</code> | password: <code>Admin@123</code></li>
+                            <li><b>Sarpanch Panel:</b> email: <code>sarpanch@dgpis.com</code> | password: <code>Sarpanch@123</code></li>
+                            <li><b>Gramsevak Panel:</b> email: <code>gramsevak@dgpis.com</code> | password: <code>Gramsevak@123</code></li>
+                            <li><b>Citizen Console:</b> email: <code>citizen@dgpis.com</code> | password: <code>Citizen@123</code></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Registration Pane -->
+                <div class="tab-pane fade {% if active_tab == 'register' %}show active{% endif %}" id="register-pane" role="tabpanel" aria-labelledby="register-tab">
+                    <form action="{{ url_for('auth.register') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <h6 class="text-dark border-bottom border-light-subtle pb-2 mb-3"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security Credentials</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Email Address</label>
+                                <input type="email" name="email" class="form-control glass-input" placeholder="email@gmail.com" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Password</label>
+                                <input type="password" name="password" class="form-control glass-input" placeholder="Create strong password" required>
+                            </div>
+                        </div>
+                        
+                        <h6 class="text-dark border-bottom border-light-subtle pb-2 mb-3"><i class="fa-solid fa-address-card text-primary me-2"></i>Citizen Demographics</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">First Name</label>
+                                <input type="text" name="first_name" class="form-control glass-input" placeholder="Ramesh" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Last Name</label>
+                                <input type="text" name="last_name" class="form-control glass-input" placeholder="Kumar" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Gender</label>
+                                <select name="gender" class="form-select glass-input" required>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Date of Birth</label>
+                                <input type="date" name="dob" class="form-control glass-input" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Phone Number</label>
+                                <input type="text" name="phone" class="form-control glass-input" placeholder="9876543210" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Gram Ward Assigned</label>
+                                <select name="ward_id" class="form-select glass-input" required>
+                                    {% for w in wards %}
+                                    <option value="{{ w[0] }}">Ward {{ w[1] }}: {{ w[2] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Income Category</label>
+                                <select name="income_level" class="form-select glass-input" required>
+                                    <option value="APL">Above Poverty Line (APL)</option>
+                                    <option value="BPL">Below Poverty Line (BPL)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted text-xs">Education Level</label>
+                                <input type="text" name="education" class="form-control glass-input" placeholder="10th Pass / Graduate" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted text-xs">Occupation</label>
+                                <select name="occupation" class="form-select glass-input" required>
+                                    <option value="Agriculture">Agriculture</option>
+                                    <option value="Business">Local Business</option>
+                                    <option value="Laborer">Manual Laborer</option>
+                                    <option value="Teacher">Teaching / Professional</option>
+                                    <option value="Housewife">Housewife / Unemployed</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted text-xs">Residential Address</label>
+                                <textarea name="address" class="form-control glass-input" rows="2" placeholder="House number, landmark, street detail..." required></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-user-check me-2"></i>Register Profile</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if active_tab == 'verify_otp' %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        let remainingSeconds = parseInt("{{ remaining_seconds|default(0) }}");
+        const timerSpan = document.getElementById("otp-timer");
+        const verifyBtn = document.getElementById("verify-btn");
+        const otpInput = document.getElementById("otp-code");
+        const timerContainer = document.getElementById("timer-container");
+
+        function updateTimerDisplay() {
+            if (remainingSeconds <= 0) {
+                timerSpan.textContent = "Expired";
+                if (timerContainer) {
+                    timerContainer.className = "alert alert-danger py-2 px-3 text-center my-3";
+                    timerContainer.innerHTML = '<i class="fa-solid fa-circle-exclamation me-2"></i>The verification code has expired. Please click resend for a new code.';
+                }
+                if (verifyBtn) verifyBtn.disabled = true;
+                if (otpInput) otpInput.disabled = true;
+                return;
+            }
+
+            const minutes = Math.floor(remainingSeconds / 60);
+            const seconds = remainingSeconds % 60;
+            timerSpan.textContent = 
+                (minutes < 10 ? "0" : "") + minutes + ":" + 
+                (seconds < 10 ? "0" : "") + seconds;
+        }
+
+        updateTimerDisplay();
+
+        if (remainingSeconds > 0) {
+            const interval = setInterval(function() {
+                remainingSeconds--;
+                updateTimerDisplay();
+                if (remainingSeconds <= 0) {
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

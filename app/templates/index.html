@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Public Village Portal - Digital Gram Panchayat Intelligence System{% endblock %}
+{% block page_title %}Village Public Intelligence Portal{% endblock %}
+
+{% block content %}
+<div class="row g-4 fade-in">
+    <!-- Top KPI metrics banner -->
+    <div class="col-12">
+        <div class="row g-3">
+            <div class="col-md-4 col-lg-2-5 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3 bg-gradient-blue border-0">
+                    <i class="fa-solid fa-users fs-2 text-white"></i>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ stats.total_citizens }}</h4>
+                        <span class="text-xs text-white text-opacity-75">Total Population</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2-5 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3 bg-gradient-purple border-0">
+                    <i class="fa-solid fa-hotel fs-2 text-white"></i>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ stats.total_wards }}</h4>
+                        <span class="text-xs text-white text-opacity-75">Gram Wards</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2-5 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3 bg-gradient-emerald border-0">
+                    <i class="fa-solid fa-circle-check fs-2 text-white"></i>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ stats.resolved_complaints }}</h4>
+                        <span class="text-xs text-white text-opacity-75">Complaints Solved</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-2-5 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3 bg-gradient-orange border-0">
+                    <i class="fa-solid fa-hand-holding-heart fs-2 text-white"></i>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ stats.active_schemes }}</h4>
+                        <span class="text-xs text-white text-opacity-75">Active Schemes</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-2-5 col-12">
+                <div class="glass-card p-3 d-flex align-items-center gap-3 bg-gradient-cyan border-0">
+                    <i class="fa-solid fa-chart-line fs-2 text-white"></i>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ stats.average_vdi }}%</h4>
+                        <span class="text-xs text-white text-opacity-75">Avg Village VDI</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map and VDI Grid -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="m-0 text-white"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Live OpenStreetMap GIS Infrastructure Tracking</h5>
+                <span class="badge bg-secondary bg-opacity-25 border border-secondary border-opacity-25 px-2 py-1 text-xs">
+                    <i class="fa-solid fa-circle text-success me-1 text-xs"></i>Live Layers
+                </span>
+            </div>
+            <div id="public-gis-map" class="gis-map"></div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-brain text-info me-2"></i>Village Development Index (VDI) Forecast</h5>
+            <p class="text-muted text-sm">Historical progress index and ML predicted forecasting (2027-2028) based on development parameters across all Wards.</p>
+            <div style="height: 350px; position: relative;">
+                <canvas id="vdi-trend-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Information columns -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-bullhorn text-warning me-2"></i>Recent Citizen Notifications</h5>
+            <div class="d-flex flex-column gap-3">
+                {% for n in notifications %}
+                <div class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded-3 text-sm">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="font-weight-bold text-gradient {% if n.type == 'Alert' %}text-warning{% elif n.type == 'Email' %}text-gradient-purple{% else %}text-info{% endif %}">{{ n.type or 'Announcement' }}</span>
+                        <small class="text-muted text-xs">{{ n.created_at }}</small>
+                    </div>
+                    {{ n.message }}
+                </div>
+                {% else %}
+                <div class="py-4 text-center text-muted text-sm">
+                    <i class="fa-solid fa-inbox d-block fs-3 mb-2 text-opacity-50"></i>
+                    No records available
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-network-wired text-primary me-2"></i>Project Technical Stack Architecture</h5>
+            <p class="text-muted text-sm">This system integrates Flask Python core server, MySQL DBMS, custom XGBoost and Random Forest forecasting, and interactive OSM maps layer controllers.</p>
+            
+            <table class="table table-borderless text-sm text-white text-opacity-75 mb-0">
+                <tbody>
+                    <tr>
+                        <td><i class="fa-brands fa-python text-primary me-2"></i>Backend Engine</td>
+                        <td>Flask 3.0, Python 3.10 (Modular Blueprints Architecture)</td>
+                    </tr>
+                    <tr>
+                        <td><i class="fa-solid fa-database text-warning me-2"></i>Database layer</td>
+                        <td>MySQL Community Server (Connection Pool Management)</td>
+                    </tr>
+                    <tr>
+                        <td><i class="fa-solid fa-microchip text-info me-2"></i>ML Core Algorithms</td>
+                        <td>XGBoost Priority Classifier, RandomForest Consumption Meter</td>
+                    </tr>
+                    <tr>
+                        <td><i class="fa-solid fa-location-crosshairs text-danger me-2"></i>GIS Integrations</td>
+                        <td>OpenStreetMap Tiles, Leaflet Layer Controllers (Dynamic Geotagging)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Initialize public OSM map centered around default village coordinates (18.9620, 72.8270)
+        initGISMap("public-gis-map", 18.9630, 72.8280, 15, "Public");
+        
+        // Render VDI Chart
+        renderVDIChart("vdi-trend-canvas");
+    });
+</script>
+{% endblock %}

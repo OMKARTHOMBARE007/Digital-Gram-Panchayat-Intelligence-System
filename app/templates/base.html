@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Digital Gram Panchayat Intelligence System{% endblock %} - DGPIS</title>
+    
+    <!-- Title Tags and SEO Metadata -->
+    <meta name="description" content="Digital Gram Panchayat Intelligence System (DGPIS) - A smart governance platform incorporating IoT analytics, GIS infrastructure mapping, and Machine Learning models.">
+    
+    <!-- CDNs: Bootstrap 5, FontAwesome, Leaflet GIS, Chart.js -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="container-fluid p-0 d-flex">
+        <!-- Sidebar Navigation -->
+        {% if current_user %}
+        <nav class="sidebar" id="sidebar">
+            <div class="p-4 border-bottom border-light-subtle d-flex align-items-center justify-content-between">
+                <a href="{{ url_for('public.index') }}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-server text-primary fs-3"></i>
+                    <div>
+                        <h5 class="m-0 brand-font tracking-wide text-gradient">DGPIS</h5>
+                        <span class="text-xs text-muted">Smart Governance</span>
+                    </div>
+                </a>
+                <button class="btn btn-sm d-lg-none text-dark" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="pt-3">
+                <div class="px-4 py-2 text-xs text-uppercase tracking-wider text-muted font-weight-bold">
+                    User Panel
+                </div>
+                
+                {% if current_role == 'Admin' %}
+                <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.path == '/admin/dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-sliders me-3"></i>Admin Panel
+                </a>
+                {% elif current_role == 'Sarpanch' %}
+                <a href="{{ url_for('sarpanch.dashboard') }}" class="nav-link {% if request.path == '/sarpanch/dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie me-3"></i>Sarpanch Dashboard
+                </a>
+                {% elif current_role == 'Gramsevak' %}
+                <a href="{{ url_for('gramsevak.dashboard') }}" class="nav-link {% if request.path == '/gramsevak/dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-clipboard-list me-3"></i>Gramsevak Console
+                </a>
+                {% elif current_role == 'Citizen' %}
+                <a href="{{ url_for('citizen.dashboard') }}" class="nav-link {% if request.path == '/citizen/dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-circle-user me-3"></i>Citizen Console
+                </a>
+                {% endif %}
+                
+                <a href="{{ url_for('public.index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                    <i class="fa-solid fa-earth-americas me-3"></i>Public GIS Map
+                </a>
+                
+                <a href="{{ url_for('public.digital_twin') }}" class="nav-link {% if request.path == '/digital_twin' %}active{% endif %}">
+                    <i class="fa-solid fa-cube me-3"></i>Virtual Digital Twin
+                </a>
+                
+                {% if current_role in ['Admin', 'Sarpanch', 'Gramsevak'] %}
+                <a href="{{ url_for('cctv.dashboard') }}" class="nav-link {% if request.path == '/cctv/dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-video me-3"></i>CCTV operations
+                </a>
+                <a href="{{ url_for('chat.chat_home') }}" class="nav-link {% if request.path == '/chat/' %}active{% endif %}">
+                    <i class="fa-solid fa-robot me-3"></i>Marathi AI Chat
+                </a>
+                <a href="{{ url_for('whatsapp.simulator') }}" class="nav-link {% if request.path == '/whatsapp/simulator' %}active{% endif %}">
+                    <i class="fa-solid fa-comments me-3"></i>WhatsApp Simulator
+                </a>
+                {% endif %}
+                
+                <hr class="mx-4 border-light-subtle my-4">
+                
+                <div class="px-4 py-2 text-xs text-uppercase tracking-wider text-muted font-weight-bold">
+                    Account
+                </div>
+                <div class="px-4 py-2 d-flex align-items-center gap-2 text-muted">
+                    <i class="fa-solid fa-circle-check text-success text-xs"></i>
+                    <div>
+                        <div class="text-white text-sm font-weight-bold">{{ current_username }}</div>
+                        <div class="text-xs">{{ current_role }}</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger mt-3">
+                    <i class="fa-solid fa-right-from-bracket me-3"></i>Logout
+                </a>
+            </div>
+        </nav>
+        {% endif %}
+        
+        <!-- Main Content Area -->
+        <main class="main-content flex-grow-1 {% if not current_user %}m-0 w-100{% endif %}">
+            <!-- Header bar -->
+            <header class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-secondary border-opacity-10">
+                <div class="d-flex align-items-center gap-3">
+                    {% if current_user %}
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" onclick="toggleSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    {% endif %}
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{% block page_title %}Digital Gram Panchayat Intelligence{% endblock %}</h4>
+                        <span class="text-xs text-muted">Location: Gram Panchayat Office Terminal</span>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-center gap-3">
+                    {% if not current_user %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm px-3 rounded-pill">
+                        <i class="fa-solid fa-user me-2"></i>Staff / Citizen Login
+                    </a>
+                    {% else %}
+                    <!-- System telemetry tag -->
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 px-3 py-2 rounded-pill text-xs d-none d-md-inline-block">
+                        <i class="fa-solid fa-database text-success me-2"></i>MySQL Database Connected
+                    </span>
+                    {% endif %}
+                </div>
+            </header>
+            
+            <!-- Toast notification messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-card mb-4 border-0 border-start border-4 border-{{ category if category != 'error' else 'danger' }}" role="alert">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fa-solid {% if category == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %} text-{{ category if category != 'error' else 'danger' }}"></i>
+                                <div>{{ message }}</div>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Content Block -->
+            {% block content %}{% endblock %}
+            
+            <!-- System Footer -->
+            <footer class="mt-5 pt-4 border-top border-secondary border-opacity-10 text-center text-muted text-xs">
+                <p>Digital Gram Panchayat Intelligence System (DGPIS) &copy; 2026. Built with Python, Flask, MySQL, XGBoost, and OpenStreetMap.</p>
+                <p class="text-muted-xs">Academic Exhibition Project (DIPEX B.Tech Final Year Exhibition Standard).</p>
+            </footer>
+        </main>
+    </div>
+    
+    <!-- Scripts: Bootstrap 5, Leaflet JS, ChartJS, Custom JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) {
+                sidebar.classList.toggle('active');
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

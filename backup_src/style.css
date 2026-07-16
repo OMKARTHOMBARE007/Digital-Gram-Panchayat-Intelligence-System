@@ -1,0 +1,329 @@
+/* Digital Gram Panchayat Intelligence System (DGPIS) Style Sheet */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg-dark: #070913;
+    --card-bg: rgba(19, 25, 45, 0.7);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --sidebar-bg: #0b0f19;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    
+    /* Elegant Accent Gradients */
+    --accent-grad-primary: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    --accent-grad-cyan: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+    --accent-grad-purple: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+    --accent-grad-emerald: linear-gradient(135deg, #10b981 0%, #047857 100%);
+    --accent-grad-orange: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
+    --accent-grad-rose: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+    
+    /* Light/Dark Toggle Variables */
+    --primary: #3b82f6;
+    --transition-speed: 0.3s;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    margin: 0;
+}
+
+h1, h2, h3, h4, h5, h6, .brand-font {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+}
+
+/* Glassmorphism Card Style */
+.glass-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+}
+
+.glass-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px 0 rgba(59, 130, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.25);
+}
+
+/* Sidebar Styling */
+.sidebar {
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--card-border);
+    min-height: 100vh;
+    position: fixed;
+    width: 260px;
+    z-index: 100;
+    transition: all var(--transition-speed) ease;
+}
+
+.main-content {
+    margin-left: 260px;
+    padding: 24px;
+    min-height: 100vh;
+    transition: all var(--transition-speed) ease;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        margin-left: -260px;
+    }
+    .sidebar.active {
+        margin-left: 0;
+    }
+    .main-content {
+        margin-left: 0;
+    }
+}
+
+/* Active links glow */
+.sidebar .nav-link {
+    color: var(--text-secondary);
+    border-radius: 8px;
+    margin: 4px 16px;
+    padding: 12px 16px;
+    font-weight: 500;
+    transition: all var(--transition-speed) ease;
+}
+
+.sidebar .nav-link:hover, .sidebar .nav-link.active {
+    color: var(--text-primary);
+    background: rgba(59, 130, 246, 0.15);
+    border-left: 4px solid var(--primary);
+    padding-left: 12px;
+}
+
+/* Custom Gradients for Dashboard Cards */
+.bg-gradient-blue { background: var(--accent-grad-primary); }
+.bg-gradient-cyan { background: var(--accent-grad-cyan); }
+.bg-gradient-purple { background: var(--accent-grad-purple); }
+.bg-gradient-emerald { background: var(--accent-grad-emerald); }
+.bg-gradient-orange { background: var(--accent-grad-orange); }
+.bg-gradient-rose { background: var(--accent-grad-rose); }
+
+/* Buttons Accents */
+.btn-grad {
+    background: var(--accent-grad-primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 500;
+    transition: all var(--transition-speed) ease;
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.btn-grad:hover {
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+    transform: scale(1.02);
+    color: white;
+}
+
+/* Water Tank Visual Meter */
+.water-tank-wrapper {
+    width: 120px;
+    height: 150px;
+    border: 4px solid #475569;
+    border-radius: 0 0 16px 16px;
+    position: relative;
+    overflow: hidden;
+    background: #1e293b;
+    margin: 0 auto;
+}
+
+.water-tank-fluid {
+    width: 100%;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    transition: height 1s ease-in-out;
+}
+
+.water-tank-wave {
+    position: absolute;
+    top: -10px;
+    left: 0;
+    width: 200%;
+    height: 20px;
+    background: rgba(56, 189, 248, 0.5);
+    border-radius: 40%;
+    animation: wave-animation 4s infinite linear;
+}
+
+@keyframes wave-animation {
+    0% { transform: translateX(0) rotate(0deg); }
+    100% { transform: translateX(-50%) rotate(360deg); }
+}
+
+.water-tank-level {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: white;
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+    z-index: 10;
+}
+
+/* GIS Maps height constraints */
+.gis-map {
+    height: 480px;
+    border-radius: 16px;
+    border: 1px solid var(--card-border);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    z-index: 1;
+}
+
+/* Custom Table Design */
+.custom-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+}
+
+.custom-table tr {
+    background: rgba(30, 41, 59, 0.4);
+    transition: background var(--transition-speed) ease;
+}
+
+.custom-table tr:hover {
+    background: rgba(30, 41, 59, 0.8);
+}
+
+.custom-table th {
+    color: var(--text-secondary);
+    font-weight: 500;
+    border-bottom: 2px solid var(--card-border);
+    padding: 16px;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+}
+
+.custom-table td {
+    padding: 16px;
+    color: var(--text-primary);
+    border-top: 1px solid var(--card-border);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.custom-table td:first-child {
+    border-left: 1px solid var(--card-border);
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+
+.custom-table td:last-child {
+    border-right: 1px solid var(--card-border);
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+/* Micro-animations */
+.fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Form Styles */
+.glass-input {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid var(--card-border);
+    color: white;
+    border-radius: 8px;
+    padding: 10px 14px;
+    transition: all var(--transition-speed) ease;
+}
+
+.glass-input:focus {
+    background: rgba(30, 41, 59, 0.8);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    color: white;
+    outline: none;
+}
+
+.glass-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.glass-input option {
+    background: var(--bg-dark);
+    color: white;
+}
+
+/* Custom priority badges */
+.priority-high {
+    background: rgba(244, 63, 94, 0.15);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.priority-medium {
+    background: rgba(249, 115, 22, 0.15);
+    color: #f97316;
+    border: 1px solid rgba(249, 115, 22, 0.3);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.priority-low {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Custom Leaflet Map Popup Styling */
+.leaflet-popup-content-wrapper {
+    background: var(--sidebar-bg) !important;
+    color: white !important;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+}
+.leaflet-popup-tip {
+    background: var(--sidebar-bg) !important;
+}
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--text-secondary) !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+}

@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}Surveillance operations - DGPIS{% endblock %}
+{% block page_title %}CCTV YOLOv8 Surveillance Console{% endblock %}
+
+{% block content %}
+<div class="row g-4 fade-in">
+    <!-- Active Camera Nodes Grid -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <h5 class="text-white mb-3"><i class="fa-solid fa-video text-primary me-2"></i>Active Municipal Camera Terminals</h5>
+            <div class="row g-3">
+                {% for cam in cameras %}
+                <div class="col-md-6">
+                    <div class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-15 rounded-3 d-flex justify-content-between align-items-start position-relative">
+                        <div>
+                            <span class="badge bg-secondary text-xs mb-2">{{ cam[1] }}</span>
+                            <table class="table table-borderless text-muted-xs m-0" style="font-size: 0.7rem; line-height: 1.3;">
+                                <tbody>
+                                    <tr>
+                                        <td class="p-0 text-muted">IP Address:</td>
+                                        <td class="p-0 text-white font-monospace">{{ cam[5] }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-0 text-muted">Latest Alert:</td>
+                                        <td class="p-0 text-danger font-weight-bold" id="cam-alert-{{ cam[0] }}">
+                                            {% if cam[6] != 'None' %}
+                                                <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>{{ cam[6] }}
+                                            {% else %}
+                                                <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>None</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-0 text-muted">Log Time:</td>
+                                        <td class="p-0 text-white" id="cam-time-{{ cam[0] }}">{{ cam[7] or 'No Alerts logged' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="text-end">
+                            <span class="badge bg-success bg-opacity-25 text-success mb-3 px-2 py-1 text-2xs"><i class="fa-solid fa-circle text-success me-1 text-3xs"></i>Active</span>
+                            
+                            <!-- Simulation triggering dropdown form -->
+                            <form action="{{ url_for('cctv.simulate_camera_feed', cam_id=cam[0]) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="feed_type" class="form-select glass-input text-2xs py-1 px-2 mb-2 w-auto d-inline-block" required>
+                                    <option value="clear_street">Clear Street</option>
+                                    <option value="garbage_dump">Garbage Pile</option>
+                                    <option value="road_potholes">Road Pothole</option>
+                                    <option value="water_pipe_leak">Pipe Leakage</option>
+                                    <option value="illegal_dumping">Illegal Dumping</option>
+                                </select>
+                                <button type="submit" class="btn btn-grad btn-sm py-1 px-2 text-2xs block w-100">Simulate</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12 text-center text-muted py-5">No records available</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Live YOLOv8 Analyzer Monitor -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="text-white mb-2"><i class="fa-solid fa-microchip text-info me-2"></i>Live YOLOv8 Frame Inspector</h5>
+            <p class="text-muted text-xs">Simulates deep-learning CCTV frame checks. Bounding boxes represent real-time object boundaries calculated by computer vision classifiers.</p>
+            
+            <!-- Dynamic CCTV Analyzer Monitor Shell -->
+            <div id="cctv-analyzer-shell" class="mt-3 position-relative bg-dark rounded border border-secondary border-opacity-15 overflow-hidden" style="height: 240px; background-color: #0c101b !important;">
+                <!-- Grid telemetry background -->
+                <div class="w-100 h-100 position-absolute" style="background: radial-gradient(circle, rgba(0,242,254,0.03) 1px, transparent 1px); background-size: 20px 20px; z-index: 1;"></div>
+                
+                <!-- Bounding Box elements coordinates mapped -->
+                <div id="yolo-box-container" style="z-index: 5; position: absolute; width: 100%; height: 100%;">
+                    <!-- Simulated Bounding Box (renders dynamically) -->
+                    <div id="yolo-box" class="position-absolute" style="border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.15); display: none;">
+                        <span id="yolo-label" class="position-absolute text-2xs text-white bg-danger px-1 rounded-top" style="top: -16px; left: -2px; font-weight: bold;">Garbage: 89%</span>
+                    </div>
+                </div>
+                
+                <!-- Scanning laser animation -->
+                <div class="w-100 position-absolute" style="height: 2px; background: linear-gradient(90deg, transparent, #06b6d4, transparent); top: 0; animation: cctv-scan 3s infinite linear; z-index: 3;"></div>
+                
+                <!-- Telemetry overlays -->
+                <div class="position-absolute text-white text-3xs font-monospace p-2" style="top:0; left:0; z-index: 10; opacity: 0.7;">
+                    TERM: CCTV-CONSOLE-04<br>
+                    FPS: 29.4 | PROC: GPU-0
+                </div>
+                
+                <!-- Safe watermark display -->
+                <div id="cctv-watermark" class="position-absolute w-100 text-center text-muted text-xs" style="top: 50%; transform: translateY(-50%); z-index: 2;">
+                    <i class="fa-solid fa-video-slash fs-2 mb-2"></i><br>
+                    Feed Diagnostics Standby
+                </div>
+            </div>
+            
+            <div class="mt-3 p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded text-xs">
+                <h6>Inspection Analytics Outcome:</h6>
+                <div class="d-flex justify-content-between text-muted mt-2">
+                    <span>Target Category:</span>
+                    <b class="text-white" id="ins-category">None</b>
+                </div>
+                <div class="d-flex justify-content-between text-muted">
+                    <span>Classifier Conf:</span>
+                    <b class="text-white" id="ins-confidence">0.00%</b>
+                </div>
+                <div class="d-flex justify-content-between text-muted">
+                    <span>Diagnostic Result:</span>
+                    <b class="text-success" id="ins-status">Stable conditions</b>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CCTV Scanning Keyframes -->
+<style>
+@keyframes cctv-scan {
+    0% { top: 0; }
+    50% { top: 100%; }
+    100% { top: 0; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Find cameras with active alerts to display mock bounding boxes immediately on page load
+        {% for cam in cameras %}
+            {% if cam[6] != 'None' %}
+                renderMockYOLOBox('{{ cam[6] }}');
+            {% endif %}
+        {% endfor %}
+    });
+
+    function renderMockYOLOBox(alertType) {
+        const box = document.getElementById('yolo-box');
+        const label = document.getElementById('yolo-label');
+        const category = document.getElementById('ins-category');
+        const confidence = document.getElementById('ins-confidence');
+        const status = document.getElementById('ins-status');
+        const watermark = document.getElementById('cctv-watermark');
+        
+        watermark.style.display = 'none';
+
+        // Render coordinates relative to dashboard camera box size
+        if (alertType === 'Garbage') {
+            box.style.left = '30%';
+            box.style.top = '25%';
+            box.style.width = '40%';
+            box.style.height = '45%';
+            box.style.borderColor = '#ef4444';
+            box.style.background = 'rgba(239, 68, 68, 0.15)';
+            label.innerText = "Garbage Pile: 89%";
+            label.className = "position-absolute text-2xs text-white bg-danger px-1 rounded-top";
+            
+            category.innerText = "Garbage / Waste Accumulation";
+            confidence.innerText = "89.4%";
+            status.innerText = "Automated Complaint Filed";
+            status.className = "text-danger font-weight-bold";
+            box.style.display = 'block';
+        } else if (alertType === 'Road Damage') {
+            box.style.left = '15%';
+            box.style.top = '60%';
+            box.style.width = '70%';
+            box.style.height = '30%';
+            box.style.borderColor = '#f59e0b';
+            box.style.background = 'rgba(245, 158, 11, 0.15)';
+            label.innerText = "Pothole Defect: 78%";
+            label.className = "position-absolute text-2xs text-dark bg-warning px-1 rounded-top";
+            
+            category.innerText = "Road Defect / Pothole";
+            confidence.innerText = "78.2%";
+            status.innerText = "Needs Urgent Maintenance";
+            status.className = "text-warning font-weight-bold";
+            box.style.display = 'block';
+        } else if (alertType === 'Water Leakage') {
+            box.style.left = '40%';
+            box.style.top = '30%';
+            box.style.width = '25%';
+            box.style.height = '40%';
+            box.style.borderColor = '#06b6d4';
+            box.style.background = 'rgba(6, 182, 212, 0.15)';
+            label.innerText = "Leakage: 85%";
+            label.className = "position-absolute text-2xs text-white bg-info px-1 rounded-top";
+            
+            category.innerText = "Water Pipeline Leakage";
+            confidence.innerText = "85.0%";
+            status.innerText = "Municipal alert dispatched";
+            status.className = "text-info font-weight-bold";
+            box.style.display = 'block';
+        } else if (alertType === 'Illegal Dumping') {
+            box.style.left = '10%';
+            box.style.top = '10%';
+            box.style.width = '80%';
+            box.style.height = '75%';
+            box.style.borderColor = '#ef4444';
+            box.style.background = 'rgba(239, 68, 68, 0.15)';
+            label.innerText = "Dumping Vehicle: 94%";
+            label.className = "position-absolute text-2xs text-white bg-danger px-1 rounded-top";
+            
+            category.innerText = "Illegal Dumping Activity";
+            confidence.innerText = "94.1%";
+            status.innerText = "Sarpanch Panel Notified";
+            status.className = "text-danger font-weight-bold";
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+            watermark.style.display = 'block';
+            category.innerText = "None";
+            confidence.innerText = "0.00%";
+            status.innerText = "Stable conditions";
+            status.className = "text-success";
+        }
+    }
+</script>
+{% endblock %}

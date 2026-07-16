@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Marathi Chatbot - DGPIS{% endblock %}
+{% block page_title %}AI Marathi Chat Assistant{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 d-flex flex-column" style="height: 550px;">
+            <!-- Chat Header -->
+            <div class="d-flex align-items-center gap-3 border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+                <div class="p-2 rounded-circle bg-info bg-opacity-25 border border-info text-white">
+                    <i class="fa-solid fa-robot fs-4"></i>
+                </div>
+                <div>
+                    <h5 class="m-0 text-white font-weight-bold">मराठी AI संवाद सहाय्यक</h5>
+                    <span class="text-xs text-success"><i class="fa-solid fa-circle text-success text-2xs me-1"></i>Active (Direct SQL Mapping)</span>
+                </div>
+            </div>
+            
+            <!-- Chat Log Container -->
+            <div id="chat-log" class="flex-grow-1 p-2" style="overflow-y: auto; font-size: 0.9rem;">
+                <!-- Bot initial greeting -->
+                <div class="d-flex justify-content-start mb-3 gap-2">
+                    <div class="p-2 bg-secondary bg-opacity-20 border border-secondary border-opacity-15 rounded-3 text-white" style="max-width: 80%;">
+                        🙏 <b>नमस्कार सरपंच / सदस्य!</b> मी आपला डिजिटल ग्रामपंचायत सहाय्यक आहे. मी ग्रामपंचायतीच्या डेटाबेसमधून थेट उत्तरे शोधू शकतो. विचारण्यासाठी खालीलपैकी एका प्रश्नावर क्लिक करा किंवा स्वतः टाईप करा.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Suggested Prompts Row -->
+            <div class="mb-3 pt-2 border-top border-secondary border-opacity-10">
+                <small class="text-muted text-xs d-block mb-2">Suggested Queries (क्लिक करा):</small>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-outline-light btn-xs text-xs rounded-pill" onclick="sendSuggestedQuery('कोणत्या वॉर्डमध्ये सर्वात जास्त तक्रारी आहेत?')">
+                        कोणत्या वॉर्डमध्ये सर्वात जास्त तक्रारी आहेत?
+                    </button>
+                    <button class="btn btn-outline-light btn-xs text-xs rounded-pill" onclick="sendSuggestedQuery('कोणत्या योजनांचे कव्हरेज कमी आहे?')">
+                        कोणत्या योजनांचे कव्हरेज कमी आहे?
+                    </button>
+                    <button class="btn btn-outline-light btn-xs text-xs rounded-pill" onclick="sendSuggestedQuery('कोणत्या पायाभूत सुविधांकडे तातडीने लक्ष देणे आवश्यक आहे?')">
+                        कोणत्या पायाभूत सुविधांकडे तातडीने लक्ष देणे आवश्यक आहे?
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Chat Input Box -->
+            <form id="chat-form" class="d-flex gap-2">
+                <input type="text" id="chat-input" class="form-control glass-input" placeholder="तुमचा प्रश्न येथे टाईप करा..." required>
+                <button type="submit" class="btn btn-grad px-4"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    const log = document.getElementById('chat-log');
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        
+        appendMessage('User', text);
+        input.value = '';
+        
+        submitQuery(text);
+    });
+
+    function sendSuggestedQuery(text) {
+        appendMessage('User', text);
+        submitQuery(text);
+    }
+
+    function appendMessage(sender, text) {
+        const isUser = sender === 'User';
+        const msgDiv = document.createElement('div');
+        msgDiv.className = isUser ? "d-flex justify-content-end mb-3 gap-2" : "d-flex justify-content-start mb-3 gap-2";
+        
+        const bubble = document.createElement('div');
+        bubble.className = isUser 
+            ? "p-2 bg-primary bg-opacity-25 border border-primary border-opacity-30 rounded-3 text-white" 
+            : "p-2 bg-secondary bg-opacity-20 border border-secondary border-opacity-15 rounded-3 text-white";
+        bubble.style.maxWidth = "80%";
+        bubble.innerHTML = text;
+        
+        msgDiv.appendChild(bubble);
+        log.appendChild(msgDiv);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function submitQuery(text) {
+        // Show typing indicator
+        const typingDiv = document.createElement('div');
+        typingDiv.className = "d-flex justify-content-start mb-3 gap-2";
+        typingDiv.id = "typing-indicator";
+        typingDiv.innerHTML = `
+            <div class="p-2 bg-secondary bg-opacity-20 border border-secondary border-opacity-15 rounded-3 text-muted-xs">
+                <i class="fa-solid fa-ellipsis fa-fade me-1"></i>माहिती गोळा केली जात आहे...
+            </div>
+        `;
+        log.appendChild(typingDiv);
+        log.scrollTop = log.scrollHeight;
+
+        fetch('/chat/ask', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ query: text })
+        })
+        .then(res => res.json())
+        .then(res => {
+            // Remove typing loader
+            const loader = document.getElementById('typing-indicator');
+            if (loader) loader.remove();
+            
+            appendMessage('Bot', res.response);
+        })
+        .catch(err => {
+            const loader = document.getElementById('typing-indicator');
+            if (loader) loader.remove();
+            appendMessage('Bot', "त्रुटी: सर्व्हरशी कनेक्ट होऊ शकलो नाही.");
+        });
+    }
+</script>
+{% endblock %}

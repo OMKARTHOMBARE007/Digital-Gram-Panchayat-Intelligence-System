@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+
+{% block title %}Sarpanch Intelligence Dashboard - DGPIS{% endblock %}
+{% block page_title %}Sarpanch Intelligence Console{% endblock %}
+
+{% block content %}
+<div class="row g-4 fade-in">
+    <!-- KPI Overview Cards -->
+    <div class="col-12">
+        <div class="row g-3">
+            <!-- 1. Total Citizens -->
+            <div class="col-xl col-md-4 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-circle text-primary">
+                        <i class="fa-solid fa-users fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ summary.total_citizens }}</h4>
+                        <span class="text-xs text-muted">Total Citizens</span>
+                    </div>
+                </div>
+            </div>
+            <!-- 2. Pending Complaints -->
+            <div class="col-xl col-md-4 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 bg-danger bg-opacity-10 border border-danger border-opacity-25 rounded-circle text-danger">
+                        <i class="fa-solid fa-triangle-exclamation fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ summary.pending }}</h4>
+                        <span class="text-xs text-muted">Pending Complaints</span>
+                    </div>
+                </div>
+            </div>
+            <!-- 3. Water Shortages -->
+            <div class="col-xl col-md-4 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 bg-info bg-opacity-10 border border-info border-opacity-25 rounded-circle text-info">
+                        <i class="fa-solid fa-faucet-drip fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ summary.water_warnings }}</h4>
+                        <span class="text-xs text-muted">Water Shortages</span>
+                    </div>
+                </div>
+            </div>
+            <!-- 4. Streetlight Faults -->
+            <div class="col-xl col-md-6 col-6">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 rounded-circle text-warning">
+                        <i class="fa-solid fa-bolt fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ summary.light_faults }}</h4>
+                        <span class="text-xs text-muted">Streetlight Faults</span>
+                    </div>
+                </div>
+            </div>
+            <!-- 5. Road Issues -->
+            <div class="col-xl col-md-6 col-12">
+                <div class="glass-card p-3 d-flex align-items-center gap-3">
+                    <div class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-25 rounded-circle text-white">
+                        <i class="fa-solid fa-road-barrier fs-3 text-secondary"></i>
+                    </div>
+                    <div>
+                        <h4 class="m-0 text-white font-weight-bold">{{ summary.poor_roads }}</h4>
+                        <span class="text-xs text-muted">Road Issues</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GIS Map Infrastructure tracking -->
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Village GIS Operations Map</h5>
+            <div id="sarpanch-gis-map" class="gis-map" style="height: 320px;"></div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <ul class="nav nav-pills mb-4 border-bottom border-secondary border-opacity-25 pb-3 gap-2" id="sarpanchTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white active px-4 py-2" id="complaints-tab" data-bs-toggle="tab" data-bs-target="#complaints-pane" type="button" role="tab"><i class="fa-solid fa-circle-exclamation me-2"></i>Citizen Complaints</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white px-4 py-2" id="schemes-tab" data-bs-toggle="tab" data-bs-target="#schemes-pane" type="button" role="tab"><i class="fa-solid fa-hand-holding-heart me-2"></i>Welfare Scheme Apps</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white px-4 py-2" id="water-tab" data-bs-toggle="tab" data-bs-target="#water-pane" type="button" role="tab"><i class="fa-solid fa-droplet me-2"></i>Water Supply Logs</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white px-4 py-2" id="lights-tab" data-bs-toggle="tab" data-bs-target="#lights-pane" type="button" role="tab"><i class="fa-solid fa-lightbulb me-2"></i>Streetlight Grid</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white px-4 py-2" id="roads-tab" data-bs-toggle="tab" data-bs-target="#roads-pane" type="button" role="tab"><i class="fa-solid fa-road me-2"></i>Road Quality</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="sarpanchTabContent">
+                <!-- Complaints Pane -->
+                <div class="tab-pane fade show active" id="complaints-pane" role="tabpanel">
+                    <h5 class="text-white mb-3">Manage Geotagged Complaints</h5>
+                    <div class="table-responsive">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Citizen</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>AI Priority</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for comp in complaints %}
+                                <tr>
+                                    <td>#{{ comp[0] }}</td>
+                                    <td>{{ comp[1] }} {{ comp[2] }}</td>
+                                    <td><b>{{ comp[3] }}</b></td>
+                                    <td style="max-width: 250px;">{{ comp[4] }}</td>
+                                    <td>
+                                        <span class="{% if comp[5] == 'High' %}priority-high{% elif comp[5] == 'Medium' %}priority-medium{% else %}priority-low{% endif %}">
+                                            {{ comp[5] }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if comp[6] == 'Resolved' %}bg-success{% elif comp[6] == 'In Progress' %}bg-warning text-dark{% elif comp[6] == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                            {{ comp[6] }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-outline-light btn-sm text-xs rounded" data-bs-toggle="collapse" data-bs-target="#action-form-{{ comp[0] }}">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>Resolve
+                                        </button>
+                                    </td>
+                                </tr>
+                                <!-- Action form row -->
+                                <tr class="collapse" id="action-form-{{ comp[0] }}">
+                                    <td colspan="7" class="bg-secondary bg-opacity-10 border border-secondary border-opacity-10">
+                                        <form action="{{ url_for('sarpanch.update_complaint', comp_id=comp[0]) }}" method="POST" class="p-3">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="row g-3">
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Update Status</label>
+                                                    <select name="status" class="form-select glass-input" required>
+                                                        <option value="Pending" {% if comp[6] == 'Pending' %}selected{% endif %}>Pending</option>
+                                                        <option value="In Progress" {% if comp[6] == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                                        <option value="Resolved" {% if comp[6] == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                                        <option value="Rejected" {% if comp[6] == 'Rejected' %}selected{% endif %}>Rejected</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Override Priority</label>
+                                                    <select name="priority" class="form-select glass-input" required>
+                                                        <option value="Low" {% if comp[5] == 'Low' %}selected{% endif %}>Low</option>
+                                                        <option value="Medium" {% if comp[5] == 'Medium' %}selected{% endif %}>Medium</option>
+                                                        <option value="High" {% if comp[5] == 'High' %}selected{% endif %}>High</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label text-muted text-xs">Resolution Remarks</label>
+                                                    <input type="text" name="comments" class="form-control glass-input" placeholder="Crew dispatched / Potholes sealed / Approved funding..." required>
+                                                </div>
+                                                <div class="col-12 text-end">
+                                                    <button type="submit" class="btn btn-grad btn-sm px-4">Save Changes</button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Schemes Pane -->
+                <div class="tab-pane fade" id="schemes-pane" role="tabpanel">
+                    <h5 class="text-white mb-3">Welfare Applications Verification</h5>
+                    <div class="table-responsive">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Citizen</th>
+                                    <th>Scheme Name</th>
+                                    <th>Category</th>
+                                    <th>Applied Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications %}
+                                <tr>
+                                    <td>#{{ app[0] }}</td>
+                                    <td>{{ app[1] }} {{ app[2] }}</td>
+                                    <td><b>{{ app[3] }}</b></td>
+                                    <td>{{ app[4] }}</td>
+                                    <td>{{ app[6] }}</td>
+                                    <td>
+                                        <span class="badge {% if app[5] == 'Approved' %}bg-success{% elif app[5] == 'Rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                            {{ app[5] }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if app[5] == 'Applied' %}
+                                        <button class="btn btn-success btn-sm text-xs py-1" data-bs-toggle="collapse" data-bs-target="#scheme-action-{{ app[0] }}">Approve</button>
+                                        <form action="{{ url_for('sarpanch.review_application', app_id=app[0], action='reject') }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-danger btn-sm text-xs py-1">Reject</button>
+                                        </form>
+                                        {% else %}
+                                        <span class="text-muted text-xs">Settled (Rs. {{ app[7] }})</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr class="collapse" id="scheme-action-{{ app[0] }}">
+                                    <td colspan="7" class="bg-secondary bg-opacity-10">
+                                        <form action="{{ url_for('sarpanch.review_application', app_id=app[0], action='approve') }}" method="POST" class="p-3">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="row align-items-end g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label text-muted text-xs">Enter Disbursed Fund Amount (Rs.)</label>
+                                                    <input type="number" name="disbursed_amount" class="form-control glass-input" value="10000" min="0" required>
+                                                </div>
+                                                <div class="col-md-6 text-end">
+                                                    <button type="submit" class="btn btn-grad btn-sm px-4">Disburse & Approve</button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Water Supply Pane -->
+                <div class="tab-pane fade" id="water-pane" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <h5 class="text-white mb-3">Daily Water Supply Logs</h5>
+                            <div class="table-responsive">
+                                <table class="table custom-table text-sm mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Ward</th>
+                                            <th>Tank Size</th>
+                                            <th>Current Water</th>
+                                            <th>Fill %</th>
+                                            <th>Supply Time</th>
+                                            <th>Purity</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for wt in water %}
+                                        <tr>
+                                            <td>Ward {{ wt[2] }}: {{ wt[1] }}</td>
+                                            <td>{{ wt[4] or 0 }} L</td>
+                                            <td>{{ wt[5] or 0 }} L</td>
+                                            <td>
+                                                {% if wt[4] %}
+                                                    {{ ((wt[5] or 0) / wt[4] * 100) | round(1) }}%
+                                                {% else %}
+                                                    0%
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ wt[6] or 0 }} hrs</td>
+                                            <td>{{ wt[7] or 0 }}/100</td>
+                                            <td>
+                                                <span class="badge {% if wt[8] == 'Active' %}bg-success{% elif wt[8] == 'Maintenance' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                                    {{ wt[8] or 'N/A' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-5">
+                            <h5 class="text-white mb-3"><i class="fa-solid fa-square-plus text-primary me-2"></i>Update Ward Water Record</h5>
+                            <form action="{{ url_for('sarpanch.update_water') }}" method="POST" id="water-log-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Select Ward</label>
+                                        <select name="ward_id" id="ward_id" class="form-select glass-input" required>
+                                            {% for w in wards %}
+                                            <option value="{{ w[0] }}">Ward {{ w[1] }}: {{ w[2] }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Total Capacity (Liters)</label>
+                                        <input type="number" name="tank_capacity" id="tank_capacity" class="form-control glass-input" value="50000" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Current Water Level (Liters)</label>
+                                        <input type="number" name="current_level" id="current_level" class="form-control glass-input" value="35000" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Supply Duration (Hours)</label>
+                                        <input type="number" step="0.5" name="supply_duration" id="supply_duration" class="form-control glass-input" value="2.0" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Water Quality Index (1-100)</label>
+                                        <input type="number" name="water_quality" id="water_quality" class="form-control glass-input" value="90" min="0" max="100" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted text-xs">Status</label>
+                                        <select name="status" class="form-select glass-input">
+                                            <option value="Active">Active</option>
+                                            <option value="Maintenance">Maintenance</option>
+                                            <option value="Inactive">Inactive</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <!-- Hidden parameters for ML shortage evaluator -->
+                                    <input type="hidden" id="population" value="1000">
+                                    <input type="hidden" id="temperature" value="32.0">
+                                    
+                                    <div class="col-12 d-flex gap-2 justify-content-end">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="evaluateShortageRisk()">AI Risk Test</button>
+                                        <button type="submit" class="btn btn-grad btn-sm px-4">Log & Update</button>
+                                    </div>
+                                </div>
+                            </form>
+                            
+                            <!-- AI Risk Result container -->
+                            <div id="ai-water-result"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Street lights Pane -->
+                <div class="tab-pane fade" id="lights-pane" role="tabpanel">
+                    <h5 class="text-white mb-3">Streetlight Network Monitoring</h5>
+                    <div class="table-responsive">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Light ID</th>
+                                    <th>Ward</th>
+                                    <th>Status</th>
+                                    <th>Repair Status</th>
+                                    <th>Uptime Usage</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for light in lights %}
+                                <tr>
+                                    <td><b>{{ light[2] }}</b></td>
+                                    <td>{{ light[1] }}</td>
+                                    <td>
+                                        <span class="badge {% if light[3] == 'Working' %}bg-success{% else %}bg-danger{% endif %}">
+                                            {{ light[3] }}
+                                        </span>
+                                    </td>
+                                    <td>{{ light[4] }}</td>
+                                    <td>{{ light[5] }} kWh</td>
+                                    <td>
+                                        <button class="btn btn-outline-light btn-sm text-xs rounded" data-bs-toggle="collapse" data-bs-target="#light-form-{{ light[0] }}">Update</button>
+                                    </td>
+                                </tr>
+                                <tr class="collapse" id="light-form-{{ light[0] }}">
+                                    <td colspan="6" class="bg-secondary bg-opacity-10">
+                                        <form action="{{ url_for('sarpanch.update_light', light_id=light[0]) }}" method="POST" class="p-3">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="row g-3">
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Light Status</label>
+                                                    <select name="status" class="form-select glass-input">
+                                                        <option value="Working" {% if light[3] == 'Working' %}selected{% endif %}>Working</option>
+                                                        <option value="Faulty" {% if light[3] == 'Faulty' %}selected{% endif %}>Faulty</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label text-muted text-xs">Repair Tracking</label>
+                                                    <select name="repair_status" class="form-select glass-input">
+                                                        <option value="Good" {% if light[4] == 'Good' %}selected{% endif %}>Good</option>
+                                                        <option value="Pending Repair" {% if light[4] == 'Pending Repair' %}selected{% endif %}>Pending Repair</option>
+                                                        <option value="Under Repair" {% if light[4] == 'Under Repair' %}selected{% endif %}>Under Repair</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Power Consumption (kWh)</label>
+                                                    <input type="number" step="0.1" name="power" class="form-control glass-input" value="{{ light[5] }}">
+                                                </div>
+                                                <div class="col-md-2 align-self-end text-end">
+                                                    <button type="submit" class="btn btn-grad btn-sm w-100 py-2">Update</button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Roads Pane -->
+                <div class="tab-pane fade" id="roads-pane" role="tabpanel">
+                    <h5 class="text-white mb-3">Road Maintenance and Health</h5>
+                    <div class="table-responsive">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Road Name</th>
+                                    <th>Ward</th>
+                                    <th>Condition Score (1-10)</th>
+                                    <th>Damage Category</th>
+                                    <th>Repair Status</th>
+                                    <th>Cost Est. (Rs.)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for road in roads %}
+                                <tr>
+                                    <td><b>{{ road[2] }}</b></td>
+                                    <td>{{ road[1] }}</td>
+                                    <td>
+                                        <span class="badge {% if road[3] <= 4 %}bg-danger{% elif road[3] <= 7 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                            {{ road[3] }}/10
+                                        </span>
+                                    </td>
+                                    <td>{{ road[4] }}</td>
+                                    <td>{{ road[5] }}</td>
+                                    <td>Rs. {{ road[6] }}</td>
+                                    <td>
+                                        <button class="btn btn-outline-light btn-sm text-xs rounded" data-bs-toggle="collapse" data-bs-target="#road-form-{{ road[0] }}">Update</button>
+                                    </td>
+                                </tr>
+                                <tr class="collapse" id="road-form-{{ road[0] }}">
+                                    <td colspan="7" class="bg-secondary bg-opacity-10">
+                                        <form action="{{ url_for('sarpanch.update_road', road_id=road[0]) }}" method="POST" class="p-3">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="row g-3">
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Condition Score (1 Worst - 10 Best)</label>
+                                                    <input type="number" name="condition" class="form-control glass-input" value="{{ road[3] }}" min="1" max="10" required>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Damage Type</label>
+                                                    <select name="damage" class="form-select glass-input">
+                                                        <option value="None" {% if road[4] == 'None' %}selected{% endif %}>None</option>
+                                                        <option value="Potholes" {% if road[4] == 'Potholes' %}selected{% endif %}>Potholes</option>
+                                                        <option value="Cracks" {% if road[4] == 'Cracks' %}selected{% endif %}>Cracks</option>
+                                                        <option value="Flooding" {% if road[4] == 'Flooding' %}selected{% endif %}>Flooding</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Repair Status</label>
+                                                    <select name="repair" class="form-select glass-input">
+                                                        <option value="Good" {% if road[5] == 'Good' %}selected{% endif %}>Good</option>
+                                                        <option value="Needs Repair" {% if road[5] == 'Needs Repair' %}selected{% endif %}>Needs Repair</option>
+                                                        <option value="Under Repair" {% if road[5] == 'Under Repair' %}selected{% endif %}>Under Repair</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label text-muted text-xs">Cost Estimation (Rs.)</label>
+                                                    <input type="number" name="cost" class="form-control glass-input" value="{{ road[6] }}" required>
+                                                </div>
+                                                <div class="col-12 text-end">
+                                                    <button type="submit" class="btn btn-grad btn-sm px-4">Save Road metrics</button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Initialize Sarpanch GIS tracker map centered around default village coordinates (18.9630, 72.8280)
+        initGISMap("sarpanch-gis-map", 18.9630, 72.8280, 15, "Sarpanch");
+    });
+    
+    // Explicit trigger for testing AI Water Shortage risk on the form values without submitting
+    function evaluateShortageRisk() {
+        const form = document.getElementById('water-log-form');
+        const resDiv = document.getElementById('ai-water-result');
+        
+        const payload = {
+            ward_id: form.querySelector('#ward_id').value,
+            tank_capacity: parseFloat(form.querySelector('#tank_capacity').value),
+            current_level: parseFloat(form.querySelector('#current_level').value),
+            supply_duration: parseFloat(form.querySelector('#supply_duration').value),
+            population: 1200, // Static baseline pop representation for calculations
+            temperature: 38.0, // Summer worst-case test temp
+            water_quality: parseInt(form.querySelector('#water_quality').value)
+        };
+
+        fetch('/api/water_shortage_risk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                resDiv.innerHTML = `
+                    <div class="alert ${res.alert_class} fade-in mt-3 border-0 py-2 px-3 text-xs">
+                        <i class="fa-solid fa-microchip me-1"></i><b>AI Inference:</b> ${res.risk_label} <br>
+                        <span class="text-muted-xs">Tested at summer proxy (38&deg;C). Risk is predicted using RandomForest.</span>
+                    </div>
+                `;
+            }
+        });
+    }
+</script>
+{% endblock %}

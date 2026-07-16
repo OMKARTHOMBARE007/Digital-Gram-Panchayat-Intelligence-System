@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+
+{% block title %}Gramsevak Operations Console - DGPIS{% endblock %}
+{% block page_title %}Gramsevak Governance Control Panel{% endblock %}
+
+{% block content %}
+<div class="row g-4 fade-in">
+    <!-- Active Disaster Alerts / Emergency Broadcasts -->
+    <div class="col-12">
+        <div class="glass-card p-4 border-0 border-start border-4 border-danger">
+            <h5 class="text-white mb-3"><i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Emergency Weather Operations & Broadcast Center</h5>
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <h6 class="text-muted text-xs text-uppercase font-weight-bold">Current Broadcast Warnings</h6>
+                    <div class="d-flex flex-column gap-2 mt-2" style="max-height: 150px; overflow-y: auto;">
+                        {% for alert in warnings %}
+                        <div class="p-3 bg-danger bg-opacity-10 border border-danger border-opacity-20 rounded text-sm d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-danger me-2">ACTIVE: {{ alert.severity }} {{ alert.type }}</span>
+                                <span class="text-white font-weight-bold">{{ alert.message }}</span>
+                            </div>
+                            <small class="text-muted text-xs">{{ alert.time }}</small>
+                        </div>
+                        {% else %}
+                        <div class="text-muted text-sm py-3"><i class="fa-solid fa-circle-check text-success me-2"></i>No active weather warnings broadcasted. Village climate telemetry stable.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="col-lg-5">
+                    <h6 class="text-muted text-xs text-uppercase font-weight-bold">Launch Emergency Broadcast</h6>
+                    <form action="{{ url_for('gramsevak.broadcast_alert') }}" method="POST" class="mt-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <select name="alert_type" class="form-select glass-input text-xs" required>
+                                    <option value="Heavy Rain">Heavy Rain Warning</option>
+                                    <option value="Flood">Flood Inundation Warning</option>
+                                    <option value="Heatwave">Heatwave Warning</option>
+                                    <option value="Cyclone">Cyclone Alert</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select name="severity" class="form-select glass-input text-xs" required>
+                                    <option value="Medium">Medium Severity</option>
+                                    <option value="High">High Severity (Critical)</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <input type="text" name="message" class="form-control glass-input text-xs" placeholder="Alert description (e.g. Inundation risk in Ward 3. Evacuate low lands)..." required>
+                            </div>
+                            <div class="col-12 d-flex gap-2 justify-content-end mt-2">
+                                <button type="submit" class="btn btn-danger btn-sm px-3 text-xs"><i class="fa-solid fa-bullhorn me-1"></i>Broadcast Alert</button>
+                    </form>
+                    <form action="{{ url_for('gramsevak.clear_alerts') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm text-xs"><i class="fa-solid fa-circle-minus me-1"></i>Clear Warnings</button>
+                    </form>
+                            </div>
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Infrastructure Registry Tabs -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <ul class="nav nav-pills mb-4 border-bottom border-secondary border-opacity-25 pb-3 gap-2" id="infraTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white active px-4 py-2" id="assets-tab" data-bs-toggle="tab" data-bs-target="#assets-pane" type="button" role="tab"><i class="fa-solid fa-warehouse me-2"></i>Municipal Asset Registry</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-white px-4 py-2" id="qr-tab" data-bs-toggle="tab" data-bs-target="#qr-pane" type="button" role="tab"><i class="fa-solid fa-qrcode me-2"></i>QR Citizen Cards (BPL)</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="infraTabContent">
+                <!-- Assets Pane -->
+                <div class="tab-pane fade show active" id="assets-pane" role="tabpanel">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h5 class="text-white m-0">Village Infrastructure Assets</h5>
+                        <button class="btn btn-grad btn-sm" data-bs-toggle="collapse" data-bs-target="#add-asset-collapse">
+                            <i class="fa-solid fa-plus me-1"></i>Add Asset
+                        </button>
+                    </div>
+
+                    <!-- Register asset collapse form -->
+                    <div class="collapse mb-4" id="add-asset-collapse">
+                        <form action="{{ url_for('gramsevak.add_asset') }}" method="POST" class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label text-muted text-xs">Asset Name</label>
+                                    <input type="text" name="asset_name" class="form-control glass-input" placeholder="Primary School Building B" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-muted text-xs">Asset Category</label>
+                                    <select name="category" class="form-select glass-input" required>
+                                        <option value="School">School Building</option>
+                                        <option value="Hospital">Hospital / Clinic</option>
+                                        <option value="Water Tank">Water Tank Reservoir</option>
+                                        <option value="Community Hall">Community Hall</option>
+                                        <option value="Road">Road Segment</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-muted text-xs">Assigned Ward</label>
+                                    <select name="ward_id" class="form-select glass-input" required>
+                                        {% for w in wards %}
+                                        <option value="{{ w[0] }}">Ward {{ w[1] }}: {{ w[2] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-muted text-xs">Condition Score (1-10)</label>
+                                    <input type="number" name="condition_score" class="form-control glass-input" value="10" min="1" max="10" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-muted text-xs">Installation Date</label>
+                                    <input type="date" name="installation_date" class="form-control glass-input" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-muted text-xs">Estimated Cost (Rs.)</label>
+                                    <input type="number" name="cost_estimate" class="form-control glass-input" value="250000" required>
+                                </div>
+                                <div class="col-md-3 align-self-end text-end">
+                                    <button type="submit" class="btn btn-grad w-100 py-2">Save Asset</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Asset ID</th>
+                                    <th>Asset Name</th>
+                                    <th>Category</th>
+                                    <th>Ward</th>
+                                    <th>Condition</th>
+                                    <th>Install Date</th>
+                                    <th>Value (Rs.)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for asset in assets %}
+                                <tr>
+                                    <td>#{{ asset[0] }}</td>
+                                    <td><b>{{ asset[1] }}</b></td>
+                                    <td><span class="badge bg-secondary bg-opacity-70">{{ asset[2] }}</span></td>
+                                    <td>{{ asset[3] }}</td>
+                                    <td>
+                                        <span class="badge {% if asset[4] <= 4 %}bg-danger{% elif asset[4] <= 7 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                            {{ asset[4] }}/10
+                                        </span>
+                                    </td>
+                                    <td>{{ asset[5] }}</td>
+                                    <td>Rs. {{ asset[7] }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- QR Citizen Cards Pane -->
+                <div class="tab-pane fade" id="qr-pane" role="tabpanel">
+                    <h5 class="text-white mb-2">QR Code Based Citizen ID Manager</h5>
+                    <p class="text-muted text-xs">Generate and audit digital validation cards for Gram Panchayat BPL cardholders to prevent scheme fraud.</p>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table custom-table text-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Citizen Name</th>
+                                    <th>Ward</th>
+                                    <th>Phone</th>
+                                    <th>Income Tier</th>
+                                    <th>Access Card</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for citizen in citizens %}
+                                <tr>
+                                    <td>#{{ citizen.id }}</td>
+                                    <td><b>{{ citizen.name }}</b></td>
+                                    <td>{{ citizen.ward }}</td>
+                                    <td>{{ citizen.phone }}</td>
+                                    <td>
+                                        <span class="badge {% if citizen.income == 'BPL' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                            {{ citizen.income }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-grad btn-sm py-1 px-3 text-xs" 
+                                                onclick="showQRCard('{{ citizen.name }}', '{{ citizen.ward }}', '{{ citizen.income }}', '{{ citizen.phone }}', '{{ citizen.occupation }}', '{{ citizen.qr_img }}')">
+                                            <i class="fa-solid fa-qrcode me-1"></i>View ID Card
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No records available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Predictive Maintenance Alerts -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="mb-2 text-white"><i class="fa-solid fa-microchip text-info me-2"></i>Predictive Maintenance Alerts</h5>
+            <p class="text-muted text-xs">Heuristics-driven warnings flagging village infrastructure assets before structural decay halts operations.</p>
+            
+            <div class="d-flex flex-column gap-3 mt-3" style="max-height: 420px; overflow-y: auto;">
+                {% for pred in predictions %}
+                <div class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded-3 text-xs">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge {% if pred.priority == 'High' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                            {{ pred.priority }} Priority
+                        </span>
+                        <span class="text-muted">Score: <b>{{ pred.score }}/10</b></span>
+                    </div>
+                    <h6 class="m-0 text-white font-weight-bold mb-1">{{ pred.name }}</h6>
+                    <span class="text-muted-xs text-uppercase d-block mb-2">{{ pred.category }} in {{ pred.ward }}</span>
+                    <div class="p-2 bg-dark bg-opacity-30 border border-secondary border-opacity-10 rounded text-muted-xs">
+                        <i class="fa-solid fa-circle-exclamation text-info me-1"></i>{{ pred.reason }}
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-muted text-center py-5">
+                    <i class="fa-solid fa-shield-halved fs-1 text-success mb-3"></i>
+                    <p class="mb-0">No records available</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Printable QR ID Card -->
+<div class="modal fade" id="citizenCardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-white border border-light-subtle text-dark" style="border-radius: 16px;">
+            <div class="modal-header border-light-subtle">
+                <h5 class="modal-title brand-font text-gradient"><i class="fa-solid fa-id-card me-2"></i>Citizen ID Card Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <!-- ID Card Shell Layout -->
+                <div class="p-4 mx-auto glass-card text-start" style="max-width: 380px; background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%); border: 2px solid #cbd5e1; border-radius: 16px;">
+                    <div class="d-flex align-items-center justify-content-between border-bottom border-light-subtle pb-3 mb-3">
+                        <div>
+                            <h6 class="m-0 text-dark font-weight-bold brand-font" style="letter-spacing: 0.05em; color: var(--text-primary) !important;">GRAM PANCHAYAT ID</h6>
+                            <small class="text-muted text-xs">Govt. of Maharashtra, India</small>
+                        </div>
+                        <i class="fa-solid fa-landmark text-primary fs-3"></i>
+                    </div>
+                    
+                    <div class="row align-items-center g-3">
+                        <div class="col-8">
+                            <h5 class="m-0 text-dark font-weight-bold" id="modal-name" style="color: var(--text-primary) !important;">Ramesh Kumar</h5>
+                            <span class="text-xs text-muted d-block mb-2" id="modal-ward">Ward: Ganesh Nagar</span>
+                            
+                            <table class="table table-borderless text-muted-xs m-0" style="font-size: 0.7rem; line-height: 1.2;">
+                                <tbody>
+                                    <tr>
+                                        <td class="p-0 py-1 text-muted">Phone:</td>
+                                        <td class="p-0 py-1 text-dark" id="modal-phone" style="color: var(--text-primary) !important;">9876543210</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-0 py-1 text-muted">Income Status:</td>
+                                        <td class="p-0 py-1 text-dark"><span class="badge bg-danger text-xs px-2 py-0" id="modal-income">BPL</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-0 py-1 text-muted">Occupation:</td>
+                                        <td class="p-0 py-1 text-dark" id="modal-occupation" style="color: var(--text-primary) !important;">Farmer</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-4 text-center border-start border-light-subtle">
+                            <!-- Verification QR Code -->
+                            <img src="" id="modal-qr" class="img-fluid rounded border bg-white p-1" style="max-height: 100px;" alt="QR Code">
+                            <small class="text-muted d-block mt-1" style="font-size: 0.6rem;">Scan to Verify</small>
+                        </div>
+                    </div>
+                    <div class="border-top border-light-subtle pt-2 mt-3 text-center" style="font-size: 0.55rem; color: #64748b;">
+                        * This card is cryptographically signed. Fraudulent scheme claims are auditable.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-light-subtle">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-grad btn-sm" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Print ID Card</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showQRCard(name, ward, income, phone, occupation, qrImgUrl) {
+        document.getElementById('modal-name').innerText = name;
+        document.getElementById('modal-ward').innerText = "Ward: " + ward;
+        document.getElementById('modal-income').innerText = income;
+        
+        // Income badge color code
+        const badge = document.getElementById('modal-income');
+        if (income === 'BPL') {
+            badge.className = "badge bg-danger text-xs px-2 py-0";
+        } else {
+            badge.className = "badge bg-secondary text-xs px-2 py-0";
+        }
+        
+        document.getElementById('modal-phone').innerText = phone;
+        document.getElementById('modal-occupation').innerText = occupation;
+        document.getElementById('modal-qr').src = qrImgUrl;
+        
+        // Show modal
+        const myModal = new bootstrap.Modal(document.getElementById('citizenCardModal'));
+        myModal.show();
+    }
+</script>
+{% endblock %}

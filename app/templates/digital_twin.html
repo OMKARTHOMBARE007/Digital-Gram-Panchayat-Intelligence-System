@@ -1,0 +1,1010 @@
+{% extends 'base.html' %}
+
+{% block title %}Village Digital Twin Command Console - DGPIS{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    /* Government Light Theme Stylesheet */
+    :root {
+        --gov-blue: #0f172a;
+        --gov-blue-light: #1e3a8a;
+        --gov-primary: #2563eb;
+        --gov-secondary: #f1f5f9;
+        --gov-text: #334155;
+        --gov-text-dark: #1e293b;
+        --gov-border: #cbd5e1;
+        --gov-success: #22c55e;
+        --gov-warning: #eab308;
+        --gov-danger: #ef4444;
+    }
+
+    body {
+        background-color: #f8fafc !important;
+        color: var(--gov-text) !important;
+    }
+
+    .gov-header {
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .glass-card {
+        background: #ffffff !important;
+        border: 1px solid var(--gov-border) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05) !important;
+        color: var(--gov-text) !important;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .glass-card h5, .glass-card h6 {
+        color: var(--gov-text-dark) !important;
+        font-weight: 700;
+    }
+
+    .telemetry-val {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--gov-blue-light);
+        line-height: 1.2;
+    }
+
+    /* Leaflet Custom Marker Icons */
+    .custom-div-icon {
+        background: transparent;
+        border: none;
+    }
+    .marker-pin {
+        width: 32px;
+        height: 32px;
+        border-radius: 50% 50% 50% 0;
+        position: absolute;
+        transform: rotate(-45deg);
+        left: 50%;
+        top: 50%;
+        margin: -16px 0 0 -16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 6px rgba(0,0,0,0.16);
+        border: 2px solid white;
+        transition: all 0.2s ease;
+    }
+    .marker-pin i {
+        transform: rotate(45deg);
+        color: white;
+        font-size: 12px;
+    }
+    .marker-pin:hover {
+        transform: rotate(-45deg) scale(1.2);
+    }
+
+    /* GIS Map Panel styling */
+    .gis-map {
+        height: 600px;
+        border-radius: 12px;
+        border: 1px solid var(--gov-border);
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+    }
+
+    /* Custom scrollbar for control checklists */
+    .overflow-panel {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid var(--gov-border);
+        border-radius: 6px;
+        padding: 10px;
+        background: #f8fafc;
+    }
+
+    /* Form styling overrides */
+    .glass-input {
+        background-color: #ffffff !important;
+        border: 1px solid var(--gov-border) !important;
+        color: var(--gov-text-dark) !important;
+    }
+    .glass-input:focus {
+        border-color: var(--gov-primary) !important;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
+    }
+
+    /* Sidebar simulation animations */
+    .scan-beam {
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--gov-primary), transparent);
+        animation: radar-sweep 2.5s infinite linear;
+    }
+    @keyframes radar-sweep {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(180px); }
+    }
+
+    .radar-circle {
+        border-radius: 50%;
+        animation: radar-pulse 2s infinite ease-out;
+    }
+    @keyframes radar-pulse {
+        0% { transform: scale(0.9); opacity: 1; }
+        100% { transform: scale(1.5); opacity: 0; }
+    }
+
+    .form-check-label {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--gov-text);
+        cursor: pointer;
+    }
+    .form-check-input:checked {
+        background-color: var(--gov-primary);
+        border-color: var(--gov-primary);
+    }
+
+    /* Light Theme Popups */
+    .leaflet-popup-content-wrapper {
+        background: white !important;
+        color: var(--gov-text-dark) !important;
+        border-radius: 8px !important;
+        border: 1px solid var(--gov-border);
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1) !important;
+    }
+    .leaflet-popup-tip {
+        background: white !important;
+    }
+</style>
+
+<div class="row g-4 fade-in">
+    <!-- DIPEX Header Block -->
+    <div class="col-12">
+        <div class="gov-header p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h3 class="m-0 font-weight-bold brand-font"><i class="fa-solid fa-cube me-2"></i>Village Digital Twin Command Center</h3>
+                <p class="m-0 text-white text-opacity-80 text-xs mt-1">DIPEX Exhibition Special Edition &bull; Live Telemetry & IoT Predictive Analytics Platform</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-success bg-opacity-25 border border-success text-white px-3 py-2 text-xs">
+                    <i class="fa-solid fa-satellite-dish fa-spin me-2"></i>Live Server Telemetry Mode
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Left Column: Telemetry & Future Ready IoT Sandbox -->
+    <div class="col-lg-3 col-md-4">
+        <div class="d-flex flex-column gap-4">
+            <!-- 1. Real-time Telemetry Card -->
+            <div class="glass-card p-4">
+                <h5 class="mb-3"><i class="fa-solid fa-chart-line text-primary me-2"></i>Twin Telemetry</h5>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="p-2 border border-light-subtle rounded bg-light">
+                            <span class="text-2xs text-muted d-block text-uppercase font-weight-bold">Total Assets</span>
+                            <span class="telemetry-val" id="telemetry-assets">0</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border border-light-subtle rounded bg-light">
+                            <span class="text-2xs text-muted d-block text-uppercase font-weight-bold">Complaints</span>
+                            <span class="telemetry-val text-danger" id="telemetry-complaints">0</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border border-light-subtle rounded bg-light">
+                            <span class="text-2xs text-muted d-block text-uppercase font-weight-bold">Risk Level</span>
+                            <span class="telemetry-val text-warning" id="telemetry-risk">0%</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border border-light-subtle rounded bg-light">
+                            <span class="text-2xs text-muted d-block text-uppercase font-weight-bold">Avg VDI</span>
+                            <span class="telemetry-val text-success" id="telemetry-vdi">0.0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Interactive Future-Ready IoT Sandbox -->
+            <div class="glass-card p-4">
+                <h5 class="mb-2"><i class="fa-solid fa-microchip text-primary me-2"></i>Future-Ready Telemetry</h5>
+                <p class="text-muted text-2xs mb-3">Simulate future smart-village integrations for DIPEX examiners:</p>
+                
+                <div class="d-flex flex-column gap-3">
+                    <!-- Drone path flyover simulation -->
+                    <div class="p-2 border rounded border-light-subtle bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-xs font-weight-bold text-dark"><i class="fa-solid fa-helicopter text-primary me-1"></i>Drone Aerial Survey</span>
+                            <span class="badge bg-secondary text-2xs" id="drone-status">Standby</span>
+                        </div>
+                        <button class="btn btn-outline-primary btn-xs w-100 mt-1" onclick="toggleDroneSimulation()">
+                            <i class="fa-solid fa-play me-1"></i>Start Simulated Survey Flight
+                        </button>
+                    </div>
+
+                    <!-- IoT water telemetry quality index -->
+                    <div class="p-2 border rounded border-light-subtle bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-xs font-weight-bold text-dark"><i class="fa-solid fa-droplet text-primary me-1"></i>IoT Water Sensor (pH)</span>
+                            <span class="badge bg-success text-2xs" id="sensor-val">7.2 pH</span>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 72%;" id="sensor-bar"></div>
+                        </div>
+                    </div>
+
+                    <!-- CCTV Smart Analytics feed simulator -->
+                    <div class="p-2 border rounded border-light-subtle bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-xs font-weight-bold text-dark"><i class="fa-solid fa-video text-primary me-1"></i>CCTV YOLOv8 Analytics</span>
+                            <span class="badge bg-danger text-2xs">Active Alert</span>
+                        </div>
+                        <div class="mt-2 position-relative bg-dark rounded border overflow-hidden" style="height: 120px;">
+                            <div class="scan-beam position-absolute w-100" style="top: 0;"></div>
+                            <img src="{{ url_for('static', filename='mock_cctv/cctv_frame_default.jpg') }}" class="img-fluid w-100 h-100 object-fit-cover" alt="cctv feed" onerror="this.src='https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=300&q=60'">
+                            <div class="position-absolute text-white text-3xs font-monospace p-1" style="bottom: 0; left: 0; background: rgba(0,0,0,0.6); width: 100%;">
+                                YOLOv8: Pothole Detected (89%)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Center Column: GIS Map Operations -->
+    <div class="col-lg-6 col-md-8">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="m-0"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Interactive GIS Virtual Map Layer</h5>
+                <!-- Ward filter dropdown -->
+                <select id="ward-filter" class="form-select glass-input w-auto text-xs py-1" onchange="applyFilters()">
+                    <option value="">All Village Wards</option>
+                </select>
+            </div>
+            <!-- Leaflet Map Container -->
+            <div id="digital-twin-map" class="gis-map"></div>
+        </div>
+    </div>
+
+    <!-- Right Column: Layers, AI Overlays & Telemetry Inspector -->
+    <div class="col-lg-3 col-md-12">
+        <div class="d-flex flex-column gap-4">
+            <!-- 1. Layer Visibility Control Panel -->
+            <div class="glass-card p-4">
+                <h5 class="mb-2"><i class="fa-solid fa-layer-group text-primary me-2"></i>Map Control Panel</h5>
+                <p class="text-muted text-2xs mb-3">Toggle layers retrieved from database queries:</p>
+                
+                <div class="overflow-panel mb-3">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-wards" checked onchange="toggleLayer('wards')">
+                        <label class="form-check-label" for="layer-wards"><i class="fa-solid fa-draw-polygon text-muted me-2"></i>Ward Boundaries</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-citizens" checked onchange="toggleLayer('citizens')">
+                        <label class="form-check-label" for="layer-citizens"><i class="fa-solid fa-user text-muted me-2"></i>Citizen Locations</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-houses" checked onchange="toggleLayer('houses')">
+                        <label class="form-check-label" for="layer-houses"><i class="fa-solid fa-house text-muted me-2"></i>Citizen Houses</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-roads" checked onchange="toggleLayer('roads')">
+                        <label class="form-check-label" for="layer-roads"><i class="fa-solid fa-road text-muted me-2"></i>Road Quality</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-watertanks" checked onchange="toggleLayer('watertanks')">
+                        <label class="form-check-label" for="layer-watertanks"><i class="fa-solid fa-droplet text-muted me-2"></i>Water Tanks</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-streetlights" checked onchange="toggleLayer('streetlights')">
+                        <label class="form-check-label" for="layer-streetlights"><i class="fa-solid fa-lightbulb text-muted me-2"></i>Street Lights Grid</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-gov" checked onchange="toggleLayer('gov')">
+                        <label class="form-check-label" for="layer-gov"><i class="fa-solid fa-landmark text-muted me-2"></i>Government Assets</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-schools" checked onchange="toggleLayer('schools')">
+                        <label class="form-check-label" for="layer-schools"><i class="fa-solid fa-school text-muted me-2"></i>Schools</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-hospitals" checked onchange="toggleLayer('hospitals')">
+                        <label class="form-check-label" for="layer-hospitals"><i class="fa-solid fa-house-medical text-muted me-2"></i>Hospitals</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="layer-complaints" checked onchange="toggleLayer('complaints')">
+                        <label class="form-check-label" for="layer-complaints"><i class="fa-solid fa-circle-exclamation text-muted me-2"></i>Citizen Complaints</label>
+                    </div>
+                </div>
+
+                <h6 class="mb-2 text-xs text-uppercase font-weight-bold text-dark">AI Overlays</h6>
+                <div class="p-2 border rounded border-light-subtle bg-light">
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="radio" name="aiOverlay" id="ai-off" checked onchange="applyAIOverlay('off')">
+                        <label class="form-check-label" for="ai-off">Disable AI Overlays</label>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="radio" name="aiOverlay" id="ai-water" onchange="applyAIOverlay('water')">
+                        <label class="form-check-label" for="ai-water"><i class="fa-solid fa-faucet-drip text-primary me-2"></i>Water Shortage Risk</label>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="radio" name="aiOverlay" id="ai-infra" onchange="applyAIOverlay('infra')">
+                        <label class="form-check-label" for="ai-infra"><i class="fa-solid fa-shield-halved text-warning me-2"></i>Infrastructure Risk</label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="radio" name="aiOverlay" id="ai-hotspots" onchange="applyAIOverlay('hotspots')">
+                        <label class="form-check-label" for="ai-hotspots"><i class="fa-solid fa-fire text-danger me-2"></i>Complaint Hotspots</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dynamic Telemetry Inspector -->
+            <div class="glass-card p-4">
+                <h5 class="mb-2"><i class="fa-solid fa-clipboard-list text-primary me-2"></i>Telemetry Inspector</h5>
+                <p class="text-muted text-2xs mb-3">Click on any map asset marker to display live parameters:</p>
+                
+                <div id="inspector-placeholder" class="py-5 text-center text-muted border border-dashed rounded">
+                    <i class="fa-solid fa-arrow-pointer fs-2 mb-2 text-muted text-opacity-50"></i>
+                    <p class="text-xs mb-0">No Asset Selected</p>
+                </div>
+
+                <div id="inspector-card" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span id="inspector-type" class="badge bg-primary text-xs">Asset</span>
+                        <span id="inspector-status-badge" class="badge bg-success">Healthy</span>
+                    </div>
+                    <h5 id="inspector-name" class="text-dark font-weight-bold mb-3">Asset Details</h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-sm table-borderless text-xs m-0" id="inspector-table">
+                            <tbody>
+                                <!-- Inserted dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"></script>
+
+<script>
+    let map;
+    let layers = {
+        wards: L.layerGroup(),
+        citizens: L.layerGroup(),
+        houses: L.layerGroup(),
+        roads: L.layerGroup(),
+        watertanks: L.layerGroup(),
+        streetlights: L.layerGroup(),
+        gov: L.layerGroup(),
+        schools: L.layerGroup(),
+        hospitals: L.layerGroup(),
+        complaints: L.layerGroup()
+    };
+    let heatmapLayer = L.layerGroup();
+    let droneMarker = null;
+    let droneFlightInterval = null;
+    let geojsonLayer = null;
+
+    // Default configuration center coordinates
+    const defaultLat = 18.9630;
+    const defaultLng = 72.8280;
+    const defaultZoom = 15;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        initDigitalTwinMap();
+        loadWardsSelector();
+        loadAllMapLayers();
+        startIoTSensorSimulation();
+    });
+
+    // Initialize Map with Light Theme
+    function initDigitalTwinMap() {
+        map = L.map("digital-twin-map").setView([defaultLat, defaultLng], defaultZoom);
+
+        // Positron CartoDB clean light mode map tiles style
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            maxZoom: 20
+        }).addTo(map);
+
+        // Add all layer groups to map by default
+        Object.keys(layers).forEach(k => {
+            layers[k].addTo(map);
+        });
+        heatmapLayer.addTo(map);
+    }
+
+    // Load Wards in Dropdown Selector
+    function loadWardsSelector() {
+        fetch('/api/wards')
+            .then(res => res.json())
+            .then(res => {
+                const select = document.getElementById('ward-filter');
+                res.features.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w.properties.id;
+                    opt.innerText = `Ward ${w.properties.ward_number}: ${w.properties.ward_name}`;
+                    select.appendChild(opt);
+                });
+            });
+    }
+
+    // Map custom teardrop pin builder helper
+    function createTeardropMarker(lat, lng, iconName, status) {
+        let color = '#22c55e'; // Healthy (Green)
+        if (status === 'Warning') color = '#eab308'; // Warning (Yellow)
+        else if (status === 'Critical') color = '#ef4444'; // Critical (Red)
+
+        return L.divIcon({
+            html: `<div class="marker-pin" style="background-color: ${color};"><i class="fa-solid ${iconName}"></i></div>`,
+            className: 'custom-div-icon',
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -30]
+        });
+    }
+
+    // Load data from MySQL API endpoints
+    function loadAllMapLayers() {
+        const filters = getFilterParams();
+
+        // 1. Load Wards boundaries (GeoJSON)
+        fetch(`/api/wards`)
+            .then(res => res.json())
+            .then(res => {
+                layers.wards.clearLayers();
+                
+                geojsonLayer = L.geoJSON(res, {
+                    style: function(feature) {
+                        return {
+                            fillColor: '#3b82f6',
+                            weight: 2,
+                            opacity: 1,
+                            color: '#1e3a8a',
+                            fillOpacity: 0.1
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        const props = feature.properties;
+                        const popup = `
+                            <div style="font-family:'Inter',sans-serif;">
+                                <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">Ward ${props.ward_number}: ${props.ward_name}</h6>
+                                <table class="table table-sm table-borderless text-xs m-0">
+                                    <tr><td><b>Population:</b></td><td>${props.population}</td></tr>
+                                    <tr><td><b>Area:</b></td><td>${props.area_sq_km} sq km</td></tr>
+                                    <tr><td><b>VDI Index:</b></td><td>${props.vdi_score}%</td></tr>
+                                    <tr><td><b>Water Shortage Risk:</b></td><td>${props.water_shortage_risk}</td></tr>
+                                    <tr><td><b>Infrastructure Risk:</b></td><td>${props.infrastructure_risk}</td></tr>
+                                </table>
+                            </div>
+                        `;
+                        layer.bindPopup(popup);
+
+                        // Click event sets inspector values
+                        layer.on('click', function() {
+                            showInspector('Ward Boundary', 'Healthy', `Ward ${props.ward_number}: ${props.ward_name}`, {
+                                'Ward Number': props.ward_number,
+                                'Population': props.population,
+                                'Area (sq km)': props.area_sq_km,
+                                'VDI Index': `${props.vdi_score}%`,
+                                'Water shortage Risk': props.water_shortage_risk,
+                                'Infrastructure Risk': props.infrastructure_risk,
+                                'Infrastructure Score': `${props.infra_score}/10`
+                            });
+                        });
+                    }
+                });
+                layers.wards.addLayer(geojsonLayer);
+                updateTelemetryMetrics(res);
+            });
+
+        // 2. Load Citizens
+        fetch(`/api/citizens?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.citizens.clearLayers();
+                res.data.forEach(c => {
+                    const marker = L.marker([c.latitude, c.longitude], {
+                        icon: createTeardropMarker(c.latitude, c.longitude, 'fa-user', c.status)
+                    });
+                    
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${c.name}</h6>
+                            <b>Type:</b> Resident Citizen<br>
+                            <b>Status:</b> ${c.status === 'Healthy' ? 'Verified (Healthy)' : (c.status === 'Warning' ? 'Pending Verification' : 'Unverified / Rejected')}<br>
+                            <b>Occupation:</b> ${c.occupation}<br>
+                            <b>Ward:</b> ${c.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Citizen', c.status, c.name, {
+                            'Gender': c.gender,
+                            'DOB': c.dob,
+                            'Phone': c.phone,
+                            'Occupation': c.occupation,
+                            'Ward': c.ward_name,
+                            'Registration Date': c.last_inspection
+                        });
+                    });
+                    layers.citizens.addLayer(marker);
+                });
+            });
+
+        // 3. Load Houses
+        fetch(`/api/houses?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.houses.clearLayers();
+                res.data.forEach(h => {
+                    const marker = L.marker([h.latitude, h.longitude], {
+                        icon: createTeardropMarker(h.latitude, h.longitude, 'fa-house', h.status)
+                    });
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">House ${h.house_number}</h6>
+                            <b>Owner:</b> ${h.owner_name}<br>
+                            <b>Status:</b> ${h.status}<br>
+                            <b>Condition Score:</b> ${h.condition_score}/10<br>
+                            <b>Ward:</b> ${h.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Citizen House', h.status, `House ${h.house_number}`, {
+                            'House Number': h.house_number,
+                            'Owner Name': h.owner_name,
+                            'Condition Score': `${h.condition_score}/10`,
+                            'Status': h.status,
+                            'Ward': h.ward_name,
+                            'Recorded At': h.last_inspection
+                        });
+                    });
+                    layers.houses.addLayer(marker);
+                });
+            });
+
+        // 4. Load Roads
+        fetch(`/api/roads?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.roads.clearLayers();
+                res.data.forEach(r => {
+                    const marker = L.marker([r.latitude, r.longitude], {
+                        icon: createTeardropMarker(r.latitude, r.longitude, 'fa-road', r.status)
+                    });
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${r.name}</h6>
+                            <b>Condition:</b> ${r.condition_score}/10<br>
+                            <b>Status:</b> ${r.status}<br>
+                            <b>Repair Tracker:</b> ${r.repair_status}<br>
+                            <b>Ward:</b> ${r.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Road Segment', r.status, r.name, {
+                            'Condition Score': `${r.condition_score}/10`,
+                            'Damage Type': r.damage_type,
+                            'Repair Tracker': r.repair_status,
+                            'Cost Estimate': `Rs. ${r.cost_estimate}`,
+                            'Ward': r.ward_name,
+                            'Last Maintenance Check': r.last_inspection
+                        });
+                    });
+                    layers.roads.addLayer(marker);
+                });
+            });
+
+        // 5. Load Water Tanks
+        fetch(`/api/water-tanks?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.watertanks.clearLayers();
+                res.data.forEach(wt => {
+                    const marker = L.marker([wt.latitude, wt.longitude], {
+                        icon: createTeardropMarker(wt.latitude, wt.longitude, 'fa-faucet-drip', wt.status)
+                    });
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${wt.name}</h6>
+                            <b>Capacity:</b> ${wt.capacity} L<br>
+                            <b>Water Level:</b> ${wt.level} L (${wt.fill_percent}%)<br>
+                            <b>Status:</b> ${wt.status}<br>
+                            <b>AI Shortage Risk:</b> ${wt.shortage_risk}<br>
+                            <b>Ward:</b> ${wt.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Water Reservoir', wt.status, wt.name, {
+                            'Total Capacity': `${wt.capacity} Liters`,
+                            'Current Water Level': `${wt.level} Liters (${wt.fill_percent}%)`,
+                            'Supply Duration': `${wt.supply_duration} Hours`,
+                            'Purity Index': `${wt.water_quality}/100`,
+                            'AI Shortage Risk': wt.shortage_risk,
+                            'Status': wt.status,
+                            'Ward': wt.ward_name,
+                            'Last Sample Date': wt.last_inspection
+                        });
+                    });
+                    layers.watertanks.addLayer(marker);
+                });
+            });
+
+        // 6. Load Streetlights
+        fetch(`/api/streetlights?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.streetlights.clearLayers();
+                res.data.forEach(sl => {
+                    const marker = L.marker([sl.latitude, sl.longitude], {
+                        icon: createTeardropMarker(sl.latitude, sl.longitude, 'fa-lightbulb', sl.status)
+                    });
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${sl.name}</h6>
+                            <b>Grid ID:</b> ${sl.street_light_id}<br>
+                            <b>Status:</b> ${sl.status}<br>
+                            <b>Uptime usage:</b> ${sl.power_consumption} kWh<br>
+                            <b>Ward:</b> ${sl.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Streetlight Grid', sl.status, sl.name, {
+                            'Street Light ID': sl.street_light_id,
+                            'Uptime usage': `${sl.power_consumption} kWh`,
+                            'Status': sl.status,
+                            'Ward': sl.ward_name,
+                            'Installation Log': sl.last_inspection
+                        });
+                    });
+                    layers.streetlights.addLayer(marker);
+                });
+            });
+
+        // 7. Load Assets (Schools, Hospitals, Gram Panchayat, Community Halls)
+        fetch(`/api/assets?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.gov.clearLayers();
+                layers.schools.clearLayers();
+                layers.hospitals.clearLayers();
+
+                res.data.forEach(a => {
+                    let iconName = 'fa-warehouse';
+                    let targetLayer = layers.gov;
+                    
+                    if (a.category === 'School') {
+                        iconName = 'fa-school';
+                        targetLayer = layers.schools;
+                    } else if (a.category === 'Hospital') {
+                        iconName = 'fa-house-medical';
+                        targetLayer = layers.hospitals;
+                    } else if (a.category === 'Gram Panchayat') {
+                        iconName = 'fa-landmark';
+                        targetLayer = layers.gov;
+                    } else if (a.category === 'Community Hall') {
+                        iconName = 'fa-users';
+                        targetLayer = layers.gov;
+                    }
+
+                    const marker = L.marker([a.latitude, a.longitude], {
+                        icon: createTeardropMarker(a.latitude, a.longitude, iconName, a.status)
+                    });
+                    
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${a.name}</h6>
+                            <b>Type:</b> ${a.category}<br>
+                            <b>Condition:</b> ${a.condition_score}/10<br>
+                            <b>Status:</b> ${a.status}<br>
+                            <b>Ward:</b> ${a.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector(a.category, a.status, a.name, {
+                            'Asset Category': a.category,
+                            'Condition Score': `${a.condition_score}/10`,
+                            'Installation Date': a.installation_date,
+                            'Next Maintenance': a.next_maintenance,
+                            'Status': a.status,
+                            'Ward': a.ward_name,
+                            'Last Survey': a.last_inspection
+                        });
+                    });
+                    targetLayer.addLayer(marker);
+                });
+            });
+
+        // 8. Load Complaints
+        fetch(`/api/complaints?${filters}`)
+            .then(res => res.json())
+            .then(res => {
+                layers.complaints.clearLayers();
+                
+                let heatPoints = [];
+
+                res.data.forEach(c => {
+                    const marker = L.marker([c.latitude, c.longitude], {
+                        icon: createTeardropMarker(c.latitude, c.longitude, 'fa-circle-exclamation', c.status)
+                    });
+                    
+                    const popup = `
+                        <div>
+                            <h6 style="color:var(--gov-blue-light);font-weight:700;margin-bottom:4px;">${c.name}</h6>
+                            <b>Category:</b> ${c.category}<br>
+                            <b>AI Priority:</b> ${c.priority}<br>
+                            <b>Status:</b> ${c.status}<br>
+                            <b>Ward:</b> ${c.ward_name}
+                        </div>
+                    `;
+                    marker.bindPopup(popup);
+                    marker.on('click', () => {
+                        showInspector('Citizen Complaint', c.status, c.name, {
+                            'Complaint Category': c.category,
+                            'Description': c.description,
+                            'Citizen Name': c.citizen_name,
+                            'AI Priority': c.priority,
+                            'File Date': c.created_at,
+                            'Status': c.status,
+                            'Ward': c.ward_name
+                        });
+                    });
+                    layers.complaints.addLayer(marker);
+
+                    // Add to heatmap lists if pending/warning/critical
+                    if (c.status !== 'Healthy') {
+                        let intensity = 0.5;
+                        if (c.priority === 'High') intensity = 1.0;
+                        else if (c.priority === 'Low') intensity = 0.2;
+                        heatPoints.push([c.latitude, c.longitude, intensity]);
+                    }
+                });
+
+                // Update heatmap layer group
+                heatmapLayer.clearLayers();
+                const heat = L.heatLayer(heatPoints, {
+                    radius: 28,
+                    blur: 15,
+                    maxZoom: 17,
+                    gradient: {0.2: 'blue', 0.5: 'yellow', 1.0: 'red'}
+                });
+                heatmapLayer.addLayer(heat);
+
+                // Update complaints telemetry metrics
+                document.getElementById('telemetry-complaints').innerText = res.total_count;
+
+                // Sync Heatmap display with AI Overlay selection
+                const isHotspots = document.getElementById('ai-hotspots').checked;
+                if (!isHotspots) {
+                    map.removeLayer(heatmapLayer);
+                }
+            });
+    }
+
+    // Filter params helper
+    function getFilterParams() {
+        const select = document.getElementById('ward-filter');
+        let params = [];
+        if (select && select.value) {
+            params.push(`ward_id=${select.value}`);
+        }
+        return params.join('&');
+    }
+
+    function applyFilters() {
+        loadAllMapLayers();
+    }
+
+    // Handle Layer Visibility Toggles
+    function toggleLayer(layerName) {
+        const checkbox = document.getElementById(`layer-${layerName}`);
+        if (checkbox.checked) {
+            map.addLayer(layers[layerName]);
+        } else {
+            map.removeLayer(layers[layerName]);
+        }
+    }
+
+    // Handle AI Overlays styling
+    function applyAIOverlay(type) {
+        if (!geojsonLayer) return;
+
+        // Reset ward styling first
+        geojsonLayer.setStyle(function(feature) {
+            return {
+                fillColor: '#3b82f6',
+                weight: 2,
+                opacity: 1,
+                color: '#1e3a8a',
+                fillOpacity: 0.1
+            };
+        });
+
+        // Toggle Heatmap visibility
+        if (type === 'hotspots') {
+            map.addLayer(heatmapLayer);
+        } else {
+            map.removeLayer(heatmapLayer);
+        }
+
+        if (type === 'water') {
+            geojsonLayer.setStyle(function(feature) {
+                const isHighRisk = feature.properties.water_shortage_risk === 'High';
+                return {
+                    fillColor: isHighRisk ? 'var(--gov-danger)' : 'var(--gov-success)',
+                    fillOpacity: 0.25,
+                    weight: 2.5,
+                    color: isHighRisk ? 'var(--gov-danger)' : 'var(--gov-success)'
+                };
+            });
+        } else if (type === 'infra') {
+            geojsonLayer.setStyle(function(feature) {
+                const r = feature.properties.infrastructure_risk;
+                let color = 'var(--gov-success)';
+                if (r === 'High') color = 'var(--gov-danger)';
+                else if (r === 'Medium') color = 'var(--gov-warning)';
+                
+                return {
+                    fillColor: color,
+                    fillOpacity: 0.25,
+                    weight: 2.5,
+                    color: color
+                };
+            });
+        }
+    }
+
+    // Telemetry Update Helper
+    function updateTelemetryMetrics(geojson) {
+        let totalPop = 0;
+        let totalArea = 0;
+        let vdiSum = 0;
+        let count = geojson.features.length;
+
+        geojson.features.forEach(f => {
+            totalPop += f.properties.population;
+            totalArea += f.properties.area_sq_km;
+            vdiSum += f.properties.vdi_score;
+        });
+
+        const avgVdi = count > 0 ? (vdiSum / count).toFixed(1) : '0.0';
+        
+        // Calculate mock asset totals representing current database queries sums
+        let totalCount = 0;
+        // Query layer counters directly
+        Object.keys(layers).forEach(k => {
+            if (k !== 'wards') {
+                totalCount += layers[k].getLayers().length;
+            }
+        });
+
+        document.getElementById('telemetry-assets').innerText = totalCount;
+        document.getElementById('telemetry-vdi').innerText = avgVdi;
+        
+        // Calculate average Risk Score percentage
+        let riskSum = 0;
+        geojson.features.forEach(f => {
+            if (f.properties.infrastructure_risk === 'High') riskSum += 100;
+            else if (f.properties.infrastructure_risk === 'Medium') riskSum += 50;
+        });
+        const riskPct = count > 0 ? Math.round(riskSum / count) : 0;
+        document.getElementById('telemetry-risk').innerText = `${riskPct}%`;
+    }
+
+    // Telemetry Inspector Panel update
+    function showInspector(type, status, name, details) {
+        document.getElementById('inspector-placeholder').style.display = 'none';
+        document.getElementById('inspector-card').style.display = 'block';
+
+        document.getElementById('inspector-name').innerText = name;
+        document.getElementById('inspector-type').innerText = type;
+
+        // Set status badge style
+        const badge = document.getElementById('inspector-status-badge');
+        badge.innerText = status;
+        if (status === 'Healthy') {
+            badge.className = "badge bg-success";
+        } else if (status === 'Warning') {
+            badge.className = "badge bg-warning text-dark";
+        } else {
+            badge.className = "badge bg-danger";
+        }
+
+        // Render details table
+        const tbody = document.querySelector('#inspector-table tbody');
+        tbody.innerHTML = '';
+        Object.keys(details).forEach(k => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="p-0 py-1 text-muted font-weight-bold" style="width:40%;">${k}:</td>
+                <td class="p-0 py-1 text-dark font-weight-bold">${details[k]}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Drone flight path simulation overlay
+    function toggleDroneSimulation() {
+        const btn = document.querySelector('button[onclick="toggleDroneSimulation()"]');
+        const status = document.getElementById('drone-status');
+
+        if (droneFlightInterval) {
+            // Stop flight
+            clearInterval(droneFlightInterval);
+            droneFlightInterval = null;
+            if (droneMarker) {
+                map.removeLayer(droneMarker);
+                droneMarker = null;
+            }
+            btn.innerHTML = '<i class="fa-solid fa-play me-1"></i>Start Simulated Survey Flight';
+            btn.className = "btn btn-outline-primary btn-xs w-100 mt-1";
+            status.innerText = "Standby";
+            status.className = "badge bg-secondary text-2xs";
+            return;
+        }
+
+        // Define flight coordinates path (loop around Ganesh Nagar coordinates)
+        const path = [
+            [18.9630, 72.8280],
+            [18.9635, 72.8290],
+            [18.9645, 72.8295],
+            [18.9650, 72.8285],
+            [18.9640, 72.8270],
+            [18.9628, 72.8265],
+            [18.9620, 72.8272]
+        ];
+
+        let index = 0;
+        droneMarker = L.marker(path[0], {
+            icon: L.divIcon({
+                html: '<div class="radar-circle" style="width:20px;height:20px;background:rgba(37,99,235,0.4);border:2px solid var(--gov-primary);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-helicopter text-primary" style="font-size:10px;"></i></div>',
+                className: 'custom-div-icon',
+                iconSize: [20, 20]
+            })
+        }).addTo(map);
+
+        status.innerText = "Scanning Feed";
+        status.className = "badge bg-danger text-2xs";
+        btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i>Stop Flight Simulation';
+        btn.className = "btn btn-danger btn-xs w-100 mt-1";
+
+        droneFlightInterval = setInterval(() => {
+            index = (index + 1) % path.length;
+            const pos = path[index];
+            droneMarker.setLatLng(pos);
+            map.panTo(pos);
+        }, 1500);
+    }
+
+    // IoT Water Sensor live simulation index values
+    function startIoTSensorSimulation() {
+        const badge = document.getElementById('sensor-val');
+        const bar = document.getElementById('sensor-bar');
+        
+        setInterval(() => {
+            // Fluctuates between 6.8 and 7.6 (safe levels)
+            const val = (7.0 + (Math.random() * 0.8 - 0.4)).toFixed(2);
+            badge.innerText = `${val} pH`;
+            
+            // Adjust bar size
+            const pct = Math.round((val / 10) * 100);
+            bar.style.width = `${pct}%`;
+        }, 3000);
+    }
+</script>
+{% endblock %}

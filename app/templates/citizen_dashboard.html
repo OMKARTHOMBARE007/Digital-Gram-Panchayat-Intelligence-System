@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+
+{% block title %}Citizen Portal - DGPIS{% endblock %}
+{% block page_title %}Citizen Governance Panel{% endblock %}
+
+{% block content %}
+{% if not verification_status %}
+<div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-3 mb-4" role="alert" style="background-color: #fffbeb !important; color: #78350f !important; border-left: 4px solid #f59e0b !important;">
+    <div class="p-2 rounded bg-warning bg-opacity-25 text-warning-emphasis">
+        <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+    </div>
+    <div>
+        <h6 class="m-0 font-weight-bold">Identity Verification Required</h6>
+        <span class="text-xs text-muted">To protect public governance resources, please upload your Aadhaar Card and a Government-issued ID using the verification portal below to unlock complaint filing and scheme applications.</span>
+    </div>
+</div>
+{% elif verification_status == 'Pending' %}
+<div class="alert alert-info border-0 shadow-sm d-flex align-items-center gap-3 mb-4" role="alert" style="background-color: #f0f9ff !important; color: #075985 !important; border-left: 4px solid #0ea5e9 !important;">
+    <div class="p-2 rounded bg-info bg-opacity-25 text-info-emphasis">
+        <i class="fa-solid fa-spinner fa-spin fs-4"></i>
+    </div>
+    <div>
+        <h6 class="m-0 font-weight-bold">Verification Under Review</h6>
+        <span class="text-xs text-muted">Your identity documents were submitted successfully and are currently pending review by the Gram Panchayat administrators.</span>
+    </div>
+</div>
+{% elif verification_status == 'Rejected' %}
+<div class="alert alert-danger border-0 shadow-sm d-flex align-items-center gap-3 mb-4" role="alert" style="background-color: #fef2f2 !important; color: #991b1b !important; border-left: 4px solid #ef4444 !important;">
+    <div class="p-2 rounded bg-danger bg-opacity-25 text-danger-emphasis">
+        <i class="fa-solid fa-circle-xmark fs-4"></i>
+    </div>
+    <div>
+        <h6 class="m-0 font-weight-bold">Identity Verification Rejected</h6>
+        <span class="text-xs text-muted">Rejection Remark: <b>{{ rejection_reason or "Invalid documents uploaded." }}</b>. Please re-submit valid documents below.</span>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4 fade-in">
+    <!-- Welcome Banner & Citizen Profile Summary -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="p-3 rounded-circle bg-primary bg-opacity-25 border border-primary text-white">
+                    <i class="fa-solid fa-user-tie fs-3"></i>
+                </div>
+                <div>
+                    <h5 class="m-0 text-white font-weight-bold">
+                        {{ citizen[1] }} {{ citizen[2] }}
+                        {% if verification_status == 'Verified' %}
+                            <span class="badge bg-success ms-1 text-xs" style="font-size: 0.65rem;" title="Identity Verified"><i class="fa-solid fa-circle-check"></i></span>
+                        {% elif verification_status == 'Pending' %}
+                            <span class="badge bg-warning text-dark ms-1 text-xs" style="font-size: 0.65rem;" title="Verification Pending"><i class="fa-solid fa-clock"></i></span>
+                        {% elif verification_status == 'Rejected' %}
+                            <span class="badge bg-danger ms-1 text-xs" style="font-size: 0.65rem;" title="Verification Rejected"><i class="fa-solid fa-circle-xmark"></i></span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-1 text-xs" style="font-size: 0.65rem;" title="Unverified"><i class="fa-solid fa-circle-question"></i></span>
+                        {% endif %}
+                    </h5>
+                    <span class="text-xs text-muted">Ward: {{ citizen[7] }} (No. {{ citizen[8] }})</span>
+                </div>
+            </div>
+            
+            <hr class="border-secondary border-opacity-25 my-3">
+            
+            <h6 class="text-white mb-3 text-sm"><i class="fa-solid fa-id-card text-primary me-2"></i>Profile Details</h6>
+            <table class="table table-borderless text-sm text-white text-opacity-75 mb-0">
+                <tbody>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Email Status:</td>
+                        <td class="py-1"><span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>✓ Email Verified</span></td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Gender:</td>
+                        <td class="py-1">{{ citizen[3] }}</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">DOB:</td>
+                        <td class="py-1">{{ citizen[4] }}</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Phone:</td>
+                        <td class="py-1">{{ citizen[5] }}</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Income Class:</td>
+                        <td class="py-1"><span class="badge bg-secondary">{{ citizen[9] }}</span></td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Occupation:</td>
+                        <td class="py-1">{{ citizen[11] }}</td>
+                    </tr>
+                    <tr>
+                        <td class="ps-0 py-1 text-muted">Address:</td>
+                        <td class="py-1">{{ citizen[6] }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Ward Water Supply Telemetry & AI Alerts -->
+    <div class="col-lg-4 col-md-6">
+        <div class="glass-card p-4 h-100 text-center">
+            <h5 class="text-start mb-3 text-white"><i class="fa-solid fa-droplet text-primary me-2"></i>Ward Water Status</h5>
+            
+            {% if water %}
+                <div class="water-tank-wrapper mb-3">
+                    <div class="water-tank-fluid" style="height: {{ water.fill_percent }}%;">
+                        <div class="water-tank-wave"></div>
+                    </div>
+                    <div class="water-tank-level">{{ water.fill_percent }}%</div>
+                </div>
+                
+                <h6 class="text-white mb-2">{{ water.level }} L / {{ water.capacity }} L</h6>
+                <div class="d-flex justify-content-around text-xs text-muted mb-3">
+                    <div>
+                        <i class="fa-solid fa-clock text-info me-1"></i>Supply Dur: <b>{{ water.duration }} hrs</b>
+                    </div>
+                    <div>
+                        <i class="fa-solid fa-shield-virus text-success me-1"></i>Purity Score: <b>{{ water.quality }}/100</b>
+                    </div>
+                </div>
+                
+                <div class="p-2 border rounded text-xs d-flex align-items-center justify-content-between {% if water.shortage_risk == 'High Risk' %}bg-danger bg-opacity-10 border-danger text-danger{% else %}bg-success bg-opacity-10 border-success text-success{% endif %}">
+                    <span><i class="fa-solid fa-microchip me-1"></i>AI Shortage Risk:</span>
+                    <b class="text-uppercase">{{ water.shortage_risk }}</b>
+                </div>
+            {% else %}
+                <div class="py-5 text-muted text-sm">
+                    <i class="fa-solid fa-water-ladder fs-1 mb-3"></i>
+                    <p>No records available</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Notifications center -->
+    <div class="col-lg-4 col-md-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-bell text-warning me-2"></i>Notifications Center</h5>
+            <div class="d-flex flex-column gap-2" style="max-height: 250px; overflow-y: auto;">
+                {% for notif in notifications %}
+                <div class="p-2 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded text-xs d-flex justify-content-between align-items-start {% if notif[2] == 0 %}border-start border-3 border-warning{% endif %}">
+                    <div>
+                        <p class="mb-1 text-white text-opacity-90">{{ notif[1] }}</p>
+                        <small class="text-muted">{{ notif[3] }}</small>
+                    </div>
+                    {% if notif[2] == 0 %}
+                    <a href="{{ url_for('citizen.mark_read', notif_id=notif[0]) }}" class="text-warning text-decoration-none" title="Mark as read">
+                        <i class="fa-solid fa-check-double ms-2"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="text-muted text-sm text-center py-4">No records available</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Register Complaint / Verification Upload -->
+    <div class="col-lg-6">
+        {% if verification_status == 'Verified' %}
+        <div class="glass-card p-4">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-file-signature text-danger me-2"></i>Register Complaint (with AI Prioritizer)</h5>
+            
+            <form action="{{ url_for('citizen.register_complaint') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Complaint Category</label>
+                        <select name="category" class="form-select glass-input" required>
+                            <option value="Water">Water Supply Leak / Quality</option>
+                            <option value="Electricity">Street light Fault / Sparks</option>
+                            <option value="Road">Road damage / Potholes</option>
+                            <option value="Sanitation">Garbage Pile / Drain blockage</option>
+                            <option value="Other">Other Miscellaneous</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Upload Damage Photo (Optional)</label>
+                        <input type="file" name="photo" class="form-control glass-input">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-muted text-xs">Describe Complaint</label>
+                        <textarea name="description" id="complaint-description" class="form-control glass-input" rows="3" placeholder="Provide details (e.g. Streetlight flickering near house no 43)..." required></textarea>
+                        
+                        <!-- AI Priority Preview Badge -->
+                        <div class="mt-2 text-start">
+                            <span id="priority-badge" class="badge bg-secondary" style="display: none;"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12">
+                        <label class="form-label text-muted text-xs">Geotag Location (Click map or drag pin to position)</label>
+                        <div id="citizen-gis-map" class="gis-map mb-3" style="height: 250px;"></div>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="text" name="latitude" id="lat-input" class="form-control glass-input text-xs" placeholder="Latitude" value="18.9630" readonly required>
+                            </div>
+                            <div class="col-6">
+                                <input type="text" name="longitude" id="lng-input" class="form-control glass-input text-xs" placeholder="Longitude" value="72.8280" readonly required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-paper-plane me-2"></i>File Complaint</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        {% elif verification_status == 'Pending' %}
+        <div class="glass-card p-4 text-center py-5">
+            <div class="p-4 rounded-circle bg-warning bg-opacity-10 text-warning d-inline-block mb-3 border border-warning border-opacity-25">
+                <i class="fa-solid fa-user-clock fs-1 text-warning"></i>
+            </div>
+            <h5 class="text-white font-weight-bold">Complaint Form Locked</h5>
+            <p class="text-muted text-sm px-3 mb-0">Your identity documents are under review. Once the Gram Panchayat administrators verify your profile, you will be able to file complaints here.</p>
+        </div>
+        {% else %}
+        <div class="glass-card p-4">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-address-card text-primary me-2"></i>Identity Verification Portal</h5>
+            <p class="text-muted text-xs">Please upload your documents to verify your citizen profile. All fields marked with * are required. Max file size: 2MB.</p>
+            
+            <form action="{{ url_for('citizen.upload_verification') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Aadhaar Number *</label>
+                        <input type="text" name="aadhaar_number" class="form-control glass-input" placeholder="e.g. 1234 5678 9012" pattern="\d{12}|\d{4}\s\d{4}\s\d{4}" title="12-digit Aadhaar Number" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Aadhaar Card File (PDF/Image) *</label>
+                        <input type="file" name="aadhaar_file" class="form-control glass-input" accept=".pdf,.png,.jpg,.jpeg" required>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">PAN Number (Optional)</label>
+                        <input type="text" name="pan_number" class="form-control glass-input" placeholder="e.g. ABCDE1234F" pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">PAN Card File (Optional)</label>
+                        <input type="file" name="pan_file" class="form-control glass-input" accept=".pdf,.png,.jpg,.jpeg">
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Govt ID Type *</label>
+                        <select name="government_id_type" class="form-select glass-input" required>
+                            <option value="Voter ID">Voter ID</option>
+                            <option value="Driving License">Driving License</option>
+                            <option value="Passport">Passport</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted text-xs">Govt ID Number *</label>
+                        <input type="text" name="government_id_number" class="form-control glass-input" placeholder="e.g. DL / Passport / Voter Card ID" required>
+                    </div>
+                    
+                    <div class="col-12">
+                        <label class="form-label text-muted text-xs">Govt ID File (PDF/Image) *</label>
+                        <input type="file" name="government_id_file" class="form-control glass-input" accept=".pdf,.png,.jpg,.jpeg" required>
+                    </div>
+                    
+                    <div class="col-12 text-end mt-4">
+                        <button type="submit" class="btn btn-grad py-2"><i class="fa-solid fa-upload me-2"></i>Submit for Verification</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Active Welfare Schemes & Eligibility Checker -->
+    <div class="col-lg-6">
+        <div class="glass-card p-4">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-gift text-success me-2"></i>Government Schemes Eligibility Engine</h5>
+            <p class="text-muted text-sm">Below is a list of welfare programs. The recommendation engine evaluates eligibility based on your demographic profile (age, gender, income, occupation).</p>
+            
+            <div class="d-flex flex-column gap-3" style="max-height: 480px; overflow-y: auto;">
+                {% for sc in schemes %}
+                <div class="p-3 bg-secondary bg-opacity-10 border border-secondary border-opacity-10 rounded-3 text-sm">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="m-0 text-white font-weight-bold">{{ sc.name }}</h6>
+                            <span class="badge bg-secondary bg-opacity-50 text-xs">{{ sc.category }}</span>
+                        </div>
+                        {% if sc.eligible %}
+                            <span class="badge bg-success border border-success border-opacity-25">Eligible</span>
+                        {% else %}
+                            <span class="badge bg-danger border border-danger border-opacity-25">Ineligible</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-muted text-xs mb-2">{{ sc.description }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-xs text-white text-opacity-70">Assistance Limit: <b>Rs. {{ sc.budget }}</b></span>
+                        
+                        {% if sc.eligible %}
+                            {% if sc.status == 'Not Applied' %}
+                                {% if verification_status == 'Verified' %}
+                                    <a href="{{ url_for('citizen.apply_scheme', scheme_id=sc.id) }}" class="btn btn-grad btn-sm px-3 py-1">Apply Now</a>
+                                {% elif verification_status == 'Pending' %}
+                                    <button class="btn btn-sm btn-warning px-3 py-1 text-dark" disabled><i class="fa-solid fa-lock me-1"></i>Pending Review</button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-secondary px-3 py-1 text-dark" disabled><i class="fa-solid fa-lock me-1"></i>Verify Profile</button>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge {% if sc.status == 'Approved' %}bg-success{% elif sc.status == 'Rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %} px-3 py-2">
+                                    {{ sc.status }}
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <button class="btn btn-sm btn-outline-secondary px-3 py-1 border-secondary border-opacity-25" disabled>Check Rules</button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-muted text-center py-4">No records available</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filed Complaints Grid -->
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="mb-3 text-white"><i class="fa-solid fa-list-check text-warning me-2"></i>My Registered Complaints & Status Tracking</h5>
+            
+            <div class="table-responsive">
+                <table class="table custom-table text-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>AI Priority</th>
+                            <th>File Date</th>
+                            <th>Image</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for comp in complaints %}
+                        <tr>
+                            <td>#{{ comp[0] }}</td>
+                            <td><b>{{ comp[1] }}</b></td>
+                            <td style="max-width: 350px;" class="text-truncate" title="{{ comp[2] }}">{{ comp[2] }}</td>
+                            <td>
+                                <span class="{% if comp[4] == 'High' %}priority-high{% elif comp[4] == 'Medium' %}priority-medium{% else %}priority-low{% endif %}">
+                                    {{ comp[4] }}
+                                </span>
+                            </td>
+                            <td>{{ comp[5] }}</td>
+                            <td>
+                                {% if comp[6] %}
+                                <a href="{{ url_for('static', filename='uploads/' ~ comp[6]) }}" target="_blank" class="text-primary text-decoration-none text-xs"><i class="fa-solid fa-image me-1"></i>View File</a>
+                                {% else %}
+                                <span class="text-muted text-xs">No media</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if comp[3] == 'Resolved' %}bg-success{% elif comp[3] == 'In Progress' %}bg-warning text-dark{% elif comp[3] == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ comp[3] }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No records available</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Initialize Citizen GIS selection map centered around citizen ward defaults if verified
+        if (document.getElementById("citizen-gis-map")) {
+            initGISMap("citizen-gis-map", 18.9630, 72.8280, 16, "Citizen");
+        }
+        if (document.getElementById("complaint-description")) {
+            bindAIPriorityListener("complaint-description", "priority-badge");
+        }
+    });
+</script>
+{% endblock %}
